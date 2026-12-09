@@ -188,7 +188,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v16',APP_DATE='2026-12-09';
+const APP_VERSION='v17',APP_DATE='2026-12-09';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true};
@@ -199,6 +199,7 @@ S.params=S.params||{};
 S.whHist=S.whHist||[];
 if((S.v||1)<2){if(S.params.p478&&S.params.p478.cycles===4)S.params.p478.cycles=8;delete S.params.suso;S.v=2;}
 if(S.v<4){delete S.params.wh;S.v=4;}
+if(S.v<5){delete S.params.geoRing;S.v=5;}
 if(!Array.isArray(S.custom)){
   S.custom=[
     {id:'c1',name:'3-4 呼吸',sample:true,in:3,h1:0,out:4,h2:0,cycles:10},
@@ -245,9 +246,9 @@ Object.assign(P,{
     desc:'鼻の付け根の奥を交点にした横向きの8の字(∞)を頭の中に思い描き、白い光の点をその線に沿ってゆっくり動かします。途中で回る向きを変えます(時計回り → 反時計回り)。',
     how:['光の点が速すぎないように。画面の点の速さに合わせます。','線が消えたり点が外れたりしたら、一呼吸おいて描き直します。','終わったら休んで、頭の感覚・思考・感情を観察します。','最後に意識をお腹から足の裏へ降ろして終えます。']},
   geoRing:{name:'輪(原子)のワーク',group:'ハトホル 幾何学のワーク',tag:'視点の角度を変える',type:'geo',
-    def:{sets:1,hold:30,period:8,observe:30,ground:20},
-    fields:[['period','輪を1周する時間',3,20,1,'秒'],['hold','1つの傾きの時間',10,120,5,'秒'],['sets','セット数(1セット=傾き8段階)',1,6,1,'回'],['observe','休んで観察',0,120,10,'秒'],['ground','意識を下へ降ろす',0,60,10,'秒']],
-    desc:'視点を後頭部の側に置き、頭のまわりを回る光の点を思い描きます。1つの傾きで約30秒回したら、輪を45度傾けます。傾きが8段階で1回転して元の水平に戻ったところで1セットです。',
+    def:{sets:1,per:2,period:15,observe:30,ground:20},
+    fields:[['per','1つの傾きで回る周数',1,6,1,'周'],['period','輪を1周する時間',3,30,1,'秒'],['sets','セット数(1セット=傾き8段階)',1,6,1,'回'],['observe','休んで観察',0,120,10,'秒'],['ground','意識を下へ降ろす',0,60,10,'秒']],
+    desc:'視点を後頭部の側に置き、頭のまわりを回る光の点を思い描きます。1つの傾きで2周(1周15秒、合わせて約30秒)回したら、輪を45度傾けます。傾きが8段階で1回転して元の水平に戻ったところで1セットです。',
     how:['画面は後頭部の側から見た輪です。光の点が向こう側を通るときは薄くなります。','傾きが変わるときに小さな合図が鳴ります。1セット終わるとりんが鳴ります。','終わったら休んで、頭の感覚・思考・感情を観察します。','最後に意識をお腹から足の裏へ降ろして終えます。']},
   geoOcta:{name:'正八面体のワーク',group:'ハトホル 幾何学のワーク',tag:'外から眺める視点へ',type:'geo',
     def:{rot:30,turn:12,view:30,descend:20,light:60,observe:30,ground:20},
@@ -858,12 +859,12 @@ function geoSegs(id,v){
     S2.push({label:'反時計回り',sub:'ゆっくり、線から外さずに',dur:v.each,main:1,draw:(W,H,t)=>drawInf(W,H,t,v.period,-1)});
   }else if(id==='geoRing'){
     for(let k=0;k<v.sets;k++){
-      const G=v.hold;
+      const G=v.period*v.per;
       S2.push({label:'輪を回す',sub:'',dur:G*8,main:k===0,ring:1,draw:(W,H,t)=>{
-        const st=Math.floor(t/G),tg=t-st*G;
+        const st=Math.floor(t/G),tg=t-st*G,lap=Math.floor(tg/v.period);
         if(st!==ringLap){ringLap=st;if(st>0)cue('tick');}
         const tilt=45*st+45*ease(Math.max(0,(tg-(G-1))/1));
-        subEl.textContent=`傾き ${45*st}°(${st+1} / 8)・ 残り ${Math.ceil(G-tg)}秒`+(v.sets>1?` ・ ${k+1} / ${v.sets} セット`:'');
+        subEl.textContent=`傾き ${45*st}°(${st+1} / 8)・ ${lap+1} / ${v.per} 周`+(v.sets>1?` ・ ${k+1} / ${v.sets} セット`:'');
         drawRing(W,H,t,v.period,-tilt); // 傾ける向き(v10で逆向きに)
       }});
     }

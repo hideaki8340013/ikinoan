@@ -1,6 +1,6 @@
 // 息の庵 サービスワーカー(電波がなくても動くようにする仕組み)
 // 更新するときは VERSION の番号を上げる
-const VERSION = 'ikinoan-v16';
+const VERSION = 'ikinoan-v17';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
