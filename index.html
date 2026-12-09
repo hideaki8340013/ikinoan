@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>息の庵</title>
+<meta name="claude:search" content="呼吸法と瞑想の稽古用のスマホ向けアプリ。4-7-8呼吸、ボックス呼吸、コヒーレント呼吸、数息観、ヴィム・ホフ法、ハミング瞑想を、動く絵と合図の音・バイブで導く。自分で秒数と回数を決めた型を保存でき、時間帯に合う呼吸法をすすめる。和紙と墨の落ち着いた見た目のブリージングタイマー。">
+<meta name="theme-color" content="#e6dfcf">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e6dfcf; --card:#ede6d6; --ink:#2a2620; --sub:#6a6256; --line:#cdc3ae;
+  --shu:#a8432a; --ai:#34475f; --dim:#d9d0bd;
+  --mincho:"Shippori Mincho",serif; --goth:"Zen Kaku Gothic New",sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--goth);font-size:16px;line-height:1.7}
+body{padding-bottom:84px;
+  background-image:radial-gradient(rgba(120,100,70,.06) 1px,transparent 1px),radial-gradient(rgba(120,100,70,.04) 1px,transparent 1px);
+  background-size:7px 7px,13px 13px;background-position:0 0,3px 5px}
+header{padding:20px 18px 6px}
+header h1{font-family:var(--mincho);font-weight:700;font-size:26px;margin:0;letter-spacing:.12em}
+header p{margin:0;color:var(--sub);font-size:14px}
+main{padding:0 14px;max-width:560px;margin:0 auto}
+section.tab{display:none}
+section.tab.on{display:block}
+h2{font-family:var(--mincho);font-size:19px;margin:22px 4px 8px;letter-spacing:.06em}
+h2 small{font-family:var(--goth);font-size:13px;color:var(--sub);margin-left:6px;letter-spacing:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 14px 12px;margin:10px 0;position:relative}
+.card h3{font-family:var(--mincho);font-size:18px;margin:0 0 2px}
+.card .meta{font-size:13px;color:var(--sub)}
+.card p{margin:6px 0 10px;font-size:15px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button{font-family:var(--goth);font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--ink);background:transparent;color:var(--ink);padding:8px 16px;cursor:pointer}
+button.fill{background:var(--ink);color:var(--bg)}
+button.shu{border-color:var(--shu);color:var(--shu)}
+button.small{min-height:44px;padding:6px 12px;font-size:15px}
+button:disabled{opacity:.35}
+.now{background:var(--ink);color:var(--bg);border-radius:10px;padding:14px 16px;margin-top:10px}
+.now b{font-family:var(--mincho);font-size:20px}
+.now span{display:block;font-size:14px;opacity:.85}
+nav{position:fixed;left:0;right:0;bottom:0;background:#ddd5c3;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;border:0;border-radius:0;min-height:62px;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--sub);padding:4px}
+nav button .ic{font-family:var(--mincho);font-size:20px;line-height:1}
+nav button.on{color:var(--ink);font-weight:700}
+nav button.on .ic{color:var(--shu)}
+.note{font-size:13px;color:var(--sub);margin:8px 4px}
+label.set{display:block;margin:12px 0 4px;font-weight:500}
+select,input[type=text]{font-family:var(--goth);font-size:16px;min-height:44px;width:100%;border:1px solid var(--line);border-radius:8px;background:#f2ecdf;color:var(--ink);padding:6px 10px}
+input[type=range]{width:100%;accent-color:var(--ink)}
+.toggle{display:flex;align-items:center;justify-content:space-between;min-height:48px;border-bottom:1px dashed var(--line)}
+.toggle input{width:26px;height:26px;accent-color:var(--ink)}
+/* 詳細シート */
+.sheet{position:fixed;inset:0;background:rgba(42,38,32,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.sheetIn{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px 28px}
+.sheetIn h2{margin:4px 0 4px;font-size:22px}
+.sheetIn ol{padding-left:22px;margin:6px 0;font-size:15px}
+.sheetTop{display:flex;justify-content:flex-end}
+details{border:1px solid var(--line);border-radius:10px;padding:4px 12px 10px;margin:12px 0;background:var(--card)}
+summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.field{display:flex;align-items:center;justify-content:space-between;min-height:52px;border-bottom:1px dashed var(--line)}
+.field:last-of-type{border-bottom:0}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:44px;padding:0;font-size:20px}
+.step output{min-width:56px;text-align:center;font-family:var(--mincho);font-size:20px}
+.total{font-size:14px;color:var(--sub);margin:4px 2px 10px}
+.safety{border-left:3px solid var(--shu);padding:6px 10px;margin:10px 0;font-size:14px;background:var(--card)}
+.safety label{display:flex;gap:8px;align-items:center;margin-top:6px;font-weight:700;min-height:44px}
+.safety input{width:24px;height:24px;accent-color:var(--shu)}
+.bigbtn{width:100%;min-height:56px;font-size:18px;margin-top:8px}
+/* 練習画面 */
+#run{position:fixed;inset:0;background:var(--bg);z-index:30;display:flex;flex-direction:column;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}
+#run[hidden]{display:none}
+.runtop{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--sub)}
+.runtop b{font-family:var(--mincho);font-size:17px;color:var(--ink)}
+#stage{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center}
+#cv{width:100%;height:100%;display:block}
+.phase{font-family:var(--mincho);font-size:34px;text-align:center;letter-spacing:.1em;min-height:52px;line-height:1.4}
+.phase.done{font-size:26px}
+.phase.long{font-size:24px;letter-spacing:.04em}
+.sub{text-align:center;color:var(--sub);font-size:16px;min-height:28px}
+#extra{min-height:10px}
+.meter{height:14px;border:1px solid var(--line);border-radius:7px;position:relative;overflow:hidden;margin:8px 0;background:#efe8da}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:var(--ai);width:0}
+.meter em{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--shu)}
+.runbtns{display:flex;gap:10px;margin-top:8px}
+.runbtns button{flex:1;min-height:54px}
+.tapbtn{width:100%;min-height:72px;font-size:19px;margin-top:6px}
+.result{font-size:16px;text-align:center}
+.result table{margin:6px auto;border-collapse:collapse}
+.result td{padding:4px 12px;border-bottom:1px dashed var(--line)}
+.hist{font-size:14px;color:var(--sub)}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>息の庵</h1>
+  <p>呼吸法と瞑想の稽古帳</p>
+</header>
+
+<main>
+  <!-- おすすめ -->
+  <section class="tab" id="tab-rec">
+    <div class="now" id="nowBox"></div>
+    <h2>今のおすすめ</h2>
+    <div id="recList"></div>
+    <p class="note">時間帯でおすすめが変わります(朝 5〜10時/日中 10〜17時/夕方 17〜21時/夜 21〜5時)。</p>
+  </section>
+
+  <!-- 呼吸法 -->
+  <section class="tab" id="tab-list">
+    <div id="allList"></div>
+  </section>
+
+  <!-- 自分の型 -->
+  <section class="tab" id="tab-mine">
+    <h2>自分の型 <small>秒数と回数を決めて保存</small></h2>
+    <div id="mineList"></div>
+    <button class="fill bigbtn" id="btnNewMine">新しい型を作る</button>
+    <p class="note">「見本」は最初から入っている例です。直しても消してもかまいません。</p>
+  </section>
+
+  <!-- 設定 -->
+  <section class="tab" id="tab-set">
+    <h2>音と合図</h2>
+    <div class="card">
+      <label class="set" for="sStartEnd">始まりと終わりの音</label>
+      <div class="row"><select id="sStartEnd" style="flex:1"></select><button class="small" data-try="startEnd">試す</button></div>
+      <label class="set" for="sPhase">吸う・吐くの切り替えの合図</label>
+      <div class="row"><select id="sPhase" style="flex:1"></select><button class="small" data-try="phase">試す</button></div>
+      <label class="set" for="sVol">音の大きさ</label>
+      <input type="range" id="sVol" min="0" max="1" step="0.05">
+      <div class="toggle"><span>バイブで合図する<br><small class="note" style="margin:0">吸う=短く1回/止める=短く2回/吐く=長く1回</small></span><input type="checkbox" id="sVib"></div>
+      <div class="toggle"><span>練習中は画面を消さない</span><input type="checkbox" id="sWake"></div>
+    </div>
+    <h2>記録の保存</h2>
+    <div class="card">
+      <p style="margin:0 0 8px">設定・自分の型・記録は、<b>この端末のブラウザにだけ</b>保存されます。</p>
+      <button class="shu small" id="btnReset">すべて最初の状態に戻す</button>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button data-tab="rec"><span class="ic">今</span>おすすめ</button>
+  <button data-tab="list"><span class="ic">息</span>呼吸法</button>
+  <button data-tab="mine"><span class="ic">型</span>自分の型</button>
+  <button data-tab="set"><span class="ic">設</span>設定</button>
+</nav>
+
+<!-- 詳細シート -->
+<div class="sheet" id="sheet" hidden>
+  <div class="sheetIn" id="sheetIn"></div>
+</div>
+
+<!-- 練習画面 -->
+<div id="run" hidden>
+  <div class="runtop"><b id="runName"></b><span id="runInfo"></span></div>
+  <div id="stage"><canvas id="cv"></canvas></div>
+  <div class="phase" id="phase"></div>
+  <div class="sub" id="sub"></div>
+  <div id="extra"></div>
+  <div class="runbtns">
+    <button id="btnPause">一時停止</button>
+    <button id="btnStop" class="fill">終わる</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ========== 保存 ========== */
+const LS='ikinoan_v1';
+const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true};
+function loadState(){try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return {}}}
+let S=loadState();
+S.settings=Object.assign({},DEF_SET,S.settings||{});
+S.params=S.params||{};
+S.whHist=S.whHist||[];
+if((S.v||1)<2){if(S.params.p478&&S.params.p478.cycles===4)S.params.p478.cycles=8;delete S.params.suso;S.v=2;}
+if(S.v<4){delete S.params.wh;S.v=4;}
+if(!Array.isArray(S.custom)){
+  S.custom=[
+    {id:'c1',name:'3-4 呼吸',sample:true,in:3,h1:0,out:4,h2:0,cycles:10},
+    {id:'c2',name:'3-3-3 呼吸',sample:true,in:3,h1:3,out:3,h2:0,cycles:10},
+    {id:'c3',name:'5-5-5-5 呼吸',sample:true,in:5,h1:5,out:5,h2:5,cycles:6}
+  ];
+}
+function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+
+/* ========== 呼吸法の定義 ========== */
+const PATTERN_FIELDS=[
+  ['in','吸う',1,20,0.5,'秒'],['h1','止める',0,30,0.5,'秒'],
+  ['out','吐く',1,30,0.5,'秒'],['h2','吐いて止める',0,30,0.5,'秒'],
+  ['cycles','くり返す',1,120,1,'回']
+];
+const P={
+  p478:{name:'4-7-8呼吸',group:'数を数えて整える',tag:'眠る前・気持ちを静める',type:'pattern',anim:'circle',
+    def:{in:4,h1:7,out:8,h2:0,cycles:8},
+    desc:'鼻から4秒吸い、7秒止め、口から8秒かけて吐きます。吐く息を長くして、体をゆるめる方向へ導きます。',
+    how:['舌先を上の前歯の裏に軽く当てたままにします。','まず口から息を吐き切ってから始めます。','吐くときは口から「フー」と音を立てて。','初めは少ない回数から始め、慣れたら増やします。']},
+  box:{name:'ボックス呼吸',group:'数を数えて整える',tag:'集中・切り替え・緊張の前に',type:'pattern',anim:'square',
+    def:{in:4,h1:4,out:4,h2:4,cycles:6},
+    desc:'吸う・止める・吐く・止めるを同じ長さで。四角の4辺をなぞるように呼吸します。',
+    how:['光の点が四角の辺をなぞる速さに合わせます。','止めるときは喉を締めず、肺の中で息がとどまっている感じで。']},
+  coh:{name:'コヒーレント呼吸',group:'数を数えて整える',tag:'日中の整え・長めに座る',type:'pattern',anim:'wave',
+    def:{in:5.5,h1:0,out:5.5,h2:0,cycles:27},
+    desc:'1分に約5.5回の、ゆっくり均等な呼吸。止めずに、吸う長さと吐く長さを同じにします。',
+    how:['鼻から静かに吸って、鼻から静かに吐きます。','頑張って深く吸うより、なめらかさを大事に。','27回で約5分です。']},
+  wh:{name:'ヴィム・ホフ法(応用型)',group:'強い呼吸',tag:'朝・目を覚ます',type:'wimhof',
+    def:{rounds:2,breaths:30,pace:5,recover:20,natural:60},
+    fields:[['breaths','深い呼吸',10,50,5,'回'],['pace','1呼吸の長さ',2,8,0.5,'秒'],['recover','回復の息止め(吸う+止める)',10,40,1,'秒'],['natural','自然な呼吸',10,180,5,'秒'],['rounds','くり返す',1,6,1,'回']],
+    desc:'深い呼吸を30回 → 吐き切って止める → 肛門を締めて大きく息を吸って止める → 自然な呼吸に戻す。これを何回かくり返します。',
+    how:['深く吸って、力を抜いて吐く。吐き切らなくてよいです。','30回の後、吐いて息を止めます。苦しくなったら画面の大きなボタンをタップ。','肛門を締めながら大きく吸い、そのまま止めます(回復の息止め)。','吐いて「自然な呼吸に戻してください」と出たら、楽な呼吸で休みます(初期値60秒)。','息を止めていられた時間は記録に残ります。']},
+  hum:{name:'ハミング瞑想(アー・オー・ンー)',group:'声を使う呼吸',tag:'夕方・体に響かせる',type:'hum',
+    def:{count:15,sens:15},
+    fields:[['count','それぞれの回数',3,30,1,'回'],['sens','声を聞き分ける強さ',6,30,1,'dB']],
+    desc:'お腹に意識を向けて「アー」、胸に意識を向けて「オー」、頭の中心に意識を向けて「ンー」。それぞれ15回、息を長く吐きながら声を響かせます。',
+    how:['始めると、マイク(スマホの集音)の使用許可を聞かれます。','最初の1.5秒は静かにしてください。周りの音の大きさを測ります。','声が切れると1回と数えます。数え漏れは画面の「+1」で直せます。','「声を聞き分ける強さ」の数字を大きくすると、周りの音を拾いにくくなります。']}
+};
+const GROUP_ORDER=['数を数えて整える','強い呼吸','声を使う呼吸'];
+const PERIODS=[
+  {key:'morning',name:'朝',from:5,to:10,msg:'体を起こして、頭をすっきりさせる時間です。',rec:['wh','box']},
+  {key:'day',name:'日中',from:10,to:17,msg:'仕事の合間に、短く整える時間です。',rec:['box','coh']},
+  {key:'evening',name:'夕方',from:17,to:21,msg:'一日の緊張をほどく時間です。',rec:['hum','coh']},
+  {key:'night',name:'夜',from:21,to:29,msg:'眠りに向かって、静めていく時間です。',rec:['p478','coh']}
+];
+function getPeriod(){const h=new Date().getHours();const hh=h<5?h+24:h;return PERIODS.find(p=>hh>=p.from&&hh<p.to)||PERIODS[3];}
+function paramsOf(id){return Object.assign({},P[id].def,S.params[id]||{});}
+function patternSec(c){return (c.in+c.h1+c.out+c.h2)*c.cycles;}
+function fmtMin(sec){if(sec<60)return Math.round(sec)+'秒';const m=Math.round(sec/6)/10;return '約'+m+'分';}
+function estSec(id){
+  const p=paramsOf(id),t=P[id].type;
+  if(t==='pattern')return patternSec(p);
+  if(t==='count')return p.minutes*60;
+  if(t==='wimhof')return p.rounds*(p.breaths*p.pace+60+p.recover+p.natural+3);
+  if(t==='hum')return p.count*3*8+10;
+  return 0;
+}
+
+/* ========== 音(ブラウザ内で合成) ========== */
+let AC=null,master=null;
+function audio(){
+  if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.connect(AC.destination);}catch(e){return null}}
+  if(AC.state==='suspended')AC.resume();
+  master.gain.value=S.settings.vol;
+  return AC;
+}
+function bell(parts,dur,attack){
+  const ac=audio();if(!ac)return;const t=ac.currentTime+0.02;
+  parts.forEach(([f,a,d])=>{
+    const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=f;
+    const len=dur*(d||1);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(Math.max(a*0.32,0.0002),t+(attack||0.006));
+    g.gain.exponentialRampToValueAtTime(0.0001,t+len);
+    o.connect(g);g.connect(master);o.start(t);o.stop(t+len+0.05);
+  });
+}
+const SOUNDS={
+  tingsha:{name:'ティンシャ',play:()=>{bell([[2793,1,1],[2809,0.9,1],[5590,0.25,0.6],[7420,0.15,0.4]],4.5);}},
+  sbowl:{name:'シンギングボウル',play:()=>{bell([[196,0.9,1],[197.3,0.7,1],[541,0.45,0.8],[1058,0.22,0.5],[1720,0.1,0.35]],9,0.02);}},
+  cbowl:{name:'クリスタルボウル',play:()=>{bell([[261.6,1,1],[262.3,0.8,1],[784.9,0.12,0.7]],9,0.6);}},
+  rin:{name:'りん',play:()=>{bell([[1046,0.8,1],[1049.5,0.6,1],[2824,0.3,0.6],[5440,0.12,0.35]],5.5);}},
+  none:{name:'鳴らさない',play:()=>{}}
+};
+const PHASE_SOUNDS={
+  soft:{name:'やわらかい音(吸う・止める・吐くで高さが変わる)'},
+  rin:{name:'小さなりん'},
+  none:{name:'鳴らさない'}
+};
+function playStartEnd(){(SOUNDS[S.settings.startEnd]||SOUNDS.none).play();}
+function cue(kind){
+  const ps=S.settings.phase;
+  if(ps==='soft'){
+    const f={in:528,h1:440,h2:440,out:396,tick:660}[kind]||528;
+    bell([[f,kind==='tick'?0.35:0.7,1],[f*2.01,0.12,0.5]],kind==='tick'?0.5:1.4,0.03);
+  }else if(ps==='rin'){
+    bell([[1046,kind==='tick'?0.2:0.4,1],[2824,0.12,0.5]],kind==='tick'?0.8:2);
+  }
+  if(S.settings.vib&&navigator.vibrate){
+    const v={in:[80],h1:[40,70,40],h2:[40,70,40],out:[260],tick:[30],done:[120,80,120,80,300]}[kind];
+    try{if(v)navigator.vibrate(v)}catch(e){}
+  }
+}
+
+/* ========== 画面切り替え ========== */
+function showTab(t){
+  S.tab=t;save();
+  document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('on',s.id==='tab-'+t));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
+  if(t==='rec')renderRec();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+
+function practiceCard(id,extra){
+  const p=P[id];
+  return `<div class="card"><h3>${p.name}</h3><div class="meta">${p.tag} ・ ${fmtMin(estSec(id))}</div>
+  <p>${p.desc}</p>${extra||''}<button class="fill" data-open="${id}">開く</button></div>`;
+}
+function renderRec(){
+  const per=getPeriod();
+  document.getElementById('nowBox').innerHTML=`<b>今は${per.name}です</b><span>${per.msg}</span>`;
+  document.getElementById('recList').innerHTML=per.rec.map(id=>practiceCard(id)).join('');
+}
+function renderList(){
+  let h='';
+  GROUP_ORDER.forEach(g=>{
+    h+=`<h2>${g}</h2>`;
+    Object.keys(P).filter(id=>P[id].group===g).forEach(id=>h+=practiceCard(id));
+  });
+  document.getElementById('allList').innerHTML=h;
+}
+function renderMine(){
+  const box=document.getElementById('mineList');
+  if(!S.custom.length){box.innerHTML='<p class="note">まだ型がありません。</p>';return;}
+  box.innerHTML=S.custom.map(c=>`<div class="card"><h3>${esc(c.name)}${c.sample?' <small class="meta">見本</small>':''}</h3>
+  <div class="meta">吸う${c.in}・止める${c.h1}・吐く${c.out}・止める${c.h2}(秒)× ${c.cycles}回 ・ ${fmtMin(patternSec(c))}</div>
+  <div class="row" style="margin-top:8px"><button class="fill" data-cstart="${c.id}">始める</button><button data-cedit="${c.id}">直す</button></div></div>`).join('');
+}
+function esc(s){return String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+
+document.addEventListener('click',e=>{
+  const o=e.target.closest('[data-open]');if(o){openSheet(o.dataset.open);return;}
+  const cs=e.target.closest('[data-cstart]');if(cs){const c=S.custom.find(x=>x.id===cs.dataset.cstart);if(c)startPattern(c.name,c,c.in&&c.h1&&c.out&&c.h2?'square':'circle');return;}
+  const ce=e.target.closest('[data-cedit]');if(ce){openMineEditor(ce.dataset.cedit);return;}
+  const tr=e.target.closest('[data-try]');if(tr){audio();if(tr.dataset.try==='startEnd')playStartEnd();else cue('in');return;}
+});
+
+/* ========== 詳細シート ========== */
+const sheet=document.getElementById('sheet'),sheetIn=document.getElementById('sheetIn');
+function closeSheet(){sheet.hidden=true;}
+sheet.addEventListener('click',e=>{if(e.target===sheet)closeSheet();});
+function stepperHTML(fields,vals){
+  return fields.map(([k,l,mn,mx,st,u])=>`<div class="field"><span>${l}</span><span class="step">
+  <button type="button" data-st="${k}" data-d="-1" aria-label="減らす">−</button><output id="f_${k}">${vals[k]}</output><button type="button" data-st="${k}" data-d="1" aria-label="増やす">+</button>
+  <span style="width:20px;font-size:14px">${u}</span></span></div>`).join('');
+}
+function bindSteppers(fields,vals,onChange){
+  sheetIn.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{
+    const f=fields.find(x=>x[0]===b.dataset.st);const [k,,mn,mx,st]=f;
+    let v=Math.round((vals[k]+st*Number(b.dataset.d))*100)/100;v=Math.min(mx,Math.max(mn,v));
+    vals[k]=v;sheetIn.querySelector('#f_'+k).textContent=v;onChange&&onChange();
+  });
+}
+function openSheet(id){
+  const p=P[id];const vals=paramsOf(id);
+  const fields=p.type==='pattern'?PATTERN_FIELDS:p.fields;
+  let safety='';
+  if(p.type==='wimhof'){
+    safety=`<div class="safety">息を速く深くしたり止めたりするので、めまいや手足のしびれが出ることがあります。<b>水の中・お風呂・運転中・立ったまま</b>では行わないでください。
+    <label><input type="checkbox" id="safeChk">座るか、横になっています</label></div>`;
+    /* 印を付けると始められる */
+  }
+  sheetIn.innerHTML=`<div class="sheetTop"><button class="small" id="shClose">閉じる</button></div>
+  <h2>${p.name}</h2><div class="meta" style="color:var(--sub);font-size:14px">${p.tag}</div>
+  <p>${p.desc}</p><ol>${p.how.map(x=>`<li>${x}</li>`).join('')}</ol>
+  <details open><summary>設定(秒数・回数)</summary>${stepperHTML(fields,vals)}
+  <div class="row" style="justify-content:space-between;margin-top:8px"><button class="small" id="shDefault">はじめの値に戻す</button><button class="small" id="shDetClose">閉じる</button></div></details>
+  <div class="total" id="shTotal"></div>${safety}
+  <button class="fill bigbtn" id="shStart">始める</button>
+  ${p.type==='pattern'?'<button class="bigbtn" id="shToMine">この設定を「自分の型」に保存</button>':''}`;
+  const upd=(changed)=>{if(changed){S.params[id]=Object.assign({},vals);save();}
+    let t='全体で '+fmtMin(estSec(id));
+    if(p.type==='pattern')t='1回 '+(vals.in+vals.h1+vals.out+vals.h2)+'秒 ・ '+t+(id==='coh'?' ・ 1分に約'+(Math.round(600/(vals.in+vals.out))/10)+'回':'');
+    document.getElementById('shTotal').textContent=t;};
+  bindSteppers(fields,vals,()=>upd(true));upd(false);
+  document.getElementById('shClose').onclick=closeSheet;
+  document.getElementById('shDetClose').onclick=()=>sheetIn.querySelector('details').open=false;
+  document.getElementById('shDefault').onclick=()=>{delete S.params[id];save();openSheet(id);};
+  const startBtn=document.getElementById('shStart');
+  const chk=document.getElementById('safeChk');
+  if(chk)chk.onchange=()=>{if(chk.checked){startBtn.textContent='始める';chk.closest('.safety').style.outline='';}};
+  startBtn.onclick=()=>{
+    if(chk&&!chk.checked){const box=chk.closest('.safety');box.style.outline='3px solid var(--shu)';box.scrollIntoView({behavior:'smooth',block:'center'});startBtn.textContent='「座るか、横になっています」に印を付けてください';return;}
+    closeSheet();audio();
+    if(p.type==='pattern')startPattern(p.name,vals,p.anim);
+    else if(p.type==='count')startCount(p.name,vals);
+    else if(p.type==='wimhof')startWimHof(p.name,vals);
+    else if(p.type==='hum')startHum(p.name,vals);
+  };
+  const tm=document.getElementById('shToMine');
+  if(tm)tm.onclick=()=>{const c=Object.assign({id:'c'+Date.now(),name:p.name+'(自分の型)'},{in:vals.in,h1:vals.h1,out:vals.out,h2:vals.h2,cycles:vals.cycles});
+    S.custom.push(c);save();renderMine();closeSheet();showTab('mine');};
+  sheet.hidden=false;sheetIn.scrollTop=0;
+}
+function openMineEditor(cid){
+  const isNew=!cid;
+  const c=isNew?{id:'c'+Date.now(),name:'新しい型',in:4,h1:0,out:6,h2:0,cycles:10}:Object.assign({},S.custom.find(x=>x.id===cid));
+  sheetIn.innerHTML=`<div class="sheetTop"><button class="small" id="shClose">閉じる</button></div>
+  <h2>${isNew?'新しい型':'型を直す'}</h2>
+  <label class="set" for="mName">名前</label><input type="text" id="mName" value="${esc(c.name)}">
+  <details open><summary>秒数・回数</summary>${stepperHTML(PATTERN_FIELDS,c)}</details>
+  <div class="total" id="shTotal"></div>
+  <button class="fill bigbtn" id="mSave">保存する</button>
+  ${isNew?'':'<button class="shu bigbtn" id="mDel">この型を消す</button>'}`;
+  const upd=()=>document.getElementById('shTotal').textContent='1回 '+(c.in+c.h1+c.out+c.h2)+'秒 ・ 全体で '+fmtMin(patternSec(c));
+  bindSteppers(PATTERN_FIELDS,c,upd);upd();
+  document.getElementById('shClose').onclick=closeSheet;
+  document.getElementById('mSave').onclick=()=>{
+    c.name=document.getElementById('mName').value.trim()||'名前なし';delete c.sample;
+    const i=S.custom.findIndex(x=>x.id===c.id);if(i<0)S.custom.push(c);else S.custom[i]=c;
+    save();renderMine();closeSheet();};
+  const d=document.getElementById('mDel');
+  if(d)d.onclick=()=>{if(confirmInline(d)){S.custom=S.custom.filter(x=>x.id!==c.id);save();renderMine();closeSheet();}};
+  sheet.hidden=false;sheetIn.scrollTop=0;
+}
+function confirmInline(btn){if(btn.dataset.sure){return true;}btn.dataset.sure='1';btn.textContent='もう一度押すと消えます';return false;}
+document.getElementById('btnNewMine').onclick=()=>openMineEditor(null);
+
+/* ========== 練習画面の共通部分 ========== */
+const runEl=document.getElementById('run'),cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const phaseEl=document.getElementById('phase'),subEl=document.getElementById('sub'),extraEl=document.getElementById('extra');
+const infoEl=document.getElementById('runInfo');
+let R=null,raf=0,wakeLock=null;
+const clock={t0:0,pausedAt:0,paused:false,offset:0,
+  start(off){this.t0=performance.now();this.offset=off||0;this.paused=false;},
+  el(){return ((this.paused?this.pausedAt:performance.now())-this.t0)/1000+this.offset;},
+  pause(){if(!this.paused){this.pausedAt=performance.now();this.paused=true;}},
+  resume(){if(this.paused){this.t0+=performance.now()-this.pausedAt;this.paused=false;}}
+};
+function fitCanvas(){
+  const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;
+  cv.width=Math.max(10,r.width*d);cv.height=Math.max(10,r.height*d);ctx.setTransform(d,0,0,d,0,0);
+}
+window.addEventListener('resize',()=>{if(!runEl.hidden)fitCanvas();});
+async function keepAwake(on){
+  try{
+    if(on&&S.settings.wake&&'wakeLock' in navigator){wakeLock=await navigator.wakeLock.request('screen');}
+    else if(!on&&wakeLock){await wakeLock.release();wakeLock=null;}
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&R&&!R.done)keepAwake(true);});
+function openRun(name,runner){
+  document.getElementById('runName').textContent=name;
+  extraEl.innerHTML='';phaseEl.textContent='';phaseEl.classList.remove('done','long');subEl.textContent='';infoEl.textContent='';
+  runEl.hidden=false;fitCanvas();
+  R=runner;R.name=name;R.done=false;
+  document.getElementById('btnPause').textContent='一時停止';
+  document.getElementById('btnPause').disabled=false;
+  document.getElementById('btnStop').textContent='終わる';
+  clock.start(-3);keepAwake(true);
+  cancelAnimationFrame(raf);
+  const loop=()=>{if(!R)return;const W=cv.clientWidth,H=cv.clientHeight;ctx.clearRect(0,0,W,H);
+    const el=clock.el();
+    if(!R.done){
+      if(el<0&&!R.noPrep){phaseEl.textContent='はじめます';subEl.textContent=String(Math.ceil(-el));if(R.prepDraw)R.prepDraw(W,H);else drawCircle(W,H,0.45,0.3);}
+      else{if(!R.started){R.started=true;if(!R.silentStart)playStartEnd();R.onStart&&R.onStart();}R.tick(el,W,H);}
+    }else if(R.finalDraw)R.finalDraw(W,H);
+    raf=requestAnimationFrame(loop);};
+  raf=requestAnimationFrame(loop);
+}
+function finish(resultHTML){
+  if(!R||R.done)return;
+  R.done=true;R.cleanup&&R.cleanup();
+  playStartEnd();cue('done');keepAwake(false);
+  phaseEl.textContent='おつかれさまでした';phaseEl.classList.add('done');subEl.textContent='';
+  extraEl.innerHTML=resultHTML?`<div class="result">${resultHTML}</div>`:'';
+  document.getElementById('btnPause').disabled=true;
+  document.getElementById('btnStop').textContent='戻る';
+  R.finalDraw=(W,H)=>drawEnso(W,H,1,0.5);
+}
+function closeRun(){
+  if(R&&!R.done){R.cleanup&&R.cleanup();}
+  R=null;cancelAnimationFrame(raf);runEl.hidden=true;keepAwake(false);
+  try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}
+}
+document.getElementById('btnStop').onclick=()=>{
+  if(R&&!R.done&&R.started){finish(R.summary?R.summary():'');}
+  else closeRun();
+};
+document.getElementById('btnPause').onclick=e=>{
+  if(!R||R.done)return;
+  if(clock.paused){clock.resume();e.target.textContent='一時停止';R.onResume&&R.onResume();}
+  else{clock.pause();e.target.textContent='続ける';R.onPause&&R.onPause();}
+};
+
+/* ========== 絵(墨の筆致) ========== */
+const INK='42,38,32',AI='52,71,95',SHU='168,67,42';
+function ease(p){return 0.5-0.5*Math.cos(Math.PI*Math.min(1,Math.max(0,p)));}
+function drawCircle(W,H,scale,alpha,label){
+  const cx=W/2,cy=H/2,R0=Math.min(W,H)*0.44;
+  ctx.strokeStyle=`rgba(${INK},0.12)`;ctx.lineWidth=1;
+  ctx.beginPath();ctx.arc(cx,cy,R0,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.arc(cx,cy,R0*0.45,0,Math.PI*2);ctx.stroke();
+  const r=R0*scale;
+  const g=ctx.createRadialGradient(cx,cy,r*0.1,cx,cy,r);
+  g.addColorStop(0,`rgba(${AI},${0.05*(alpha??1)})`);g.addColorStop(0.75,`rgba(${AI},${0.16*(alpha??1)})`);g.addColorStop(1,`rgba(${INK},${0.32*(alpha??1)})`);
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=`rgba(${INK},${0.75*(alpha??1)})`;ctx.lineWidth=3;
+  ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.stroke();
+  if(label){ctx.fillStyle=`rgba(${INK},0.85)`;ctx.font=`700 ${Math.round(R0*0.32)}px "Shippori Mincho",serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,cx,cy);}
+}
+function drawWave(W,H,scale,t){
+  // コヒーレント:円+波の線
+  drawCircle(W,H,scale,0.9);
+  const y0=H*0.9,amp=Math.min(H*0.05,22),cx=W/2;
+  ctx.strokeStyle=`rgba(${INK},0.25)`;ctx.lineWidth=2;ctx.beginPath();
+  for(let x=0;x<=W;x+=4){const ph=(x/W)*Math.PI*4-t*Math.PI*2/11;const y=y0-Math.sin(ph)*amp;x?ctx.lineTo(x,y):ctx.moveTo(x,y);}ctx.stroke();
+  const phc=(cx/W)*Math.PI*4-t*Math.PI*2/11;
+  ctx.fillStyle=`rgba(${SHU},0.85)`;ctx.beginPath();ctx.arc(cx,y0-Math.sin(phc)*amp,6,0,Math.PI*2);ctx.fill();
+}
+function drawSquare(W,H,idx,p,keys){
+  const s=Math.min(W,H)*0.7,x0=(W-s)/2,y0=(H-s)/2;
+  const C=[[x0,y0+s],[x0,y0],[x0+s,y0],[x0+s,y0+s]]; // 左下→左上→右上→右下
+  const sideOf={in:0,h1:1,out:2,h2:3};
+  ctx.strokeStyle=`rgba(${INK},0.15)`;ctx.lineWidth=2;ctx.strokeRect(x0,y0,s,s);
+  const side=sideOf[keys[idx]];
+  const a=C[side],b=C[(side+1)%4];
+  const x=a[0]+(b[0]-a[0])*p,y=a[1]+(b[1]-a[1])*p;
+  ctx.strokeStyle=`rgba(${INK},0.8)`;ctx.lineWidth=4;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(x,y);ctx.stroke();
+  const g=ctx.createRadialGradient(x,y,0,x,y,22);g.addColorStop(0,`rgba(${SHU},0.95)`);g.addColorStop(1,`rgba(${SHU},0)`);
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,22,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=`rgba(${INK},0.5)`;ctx.font='14px "Zen Kaku Gothic New",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('吸う',x0-22,y0+s/2);ctx.fillText('止める',x0+s/2,y0-16);ctx.fillText('吐く',x0+s+22,y0+s/2);ctx.fillText('止める',x0+s/2,y0+s+16);
+}
+function drawEnso(W,H,prog,alpha,label){
+  const cx=W/2,cy=H/2,R0=Math.min(W,H)*0.4,start=-Math.PI*0.62;
+  const end=start+Math.PI*1.9*prog;
+  for(let i=0;i<3;i++){
+    ctx.strokeStyle=`rgba(${INK},${(0.25-i*0.06)*(alpha??1)*2})`;ctx.lineWidth=10-i*3;ctx.lineCap='round';
+    ctx.beginPath();ctx.arc(cx+i*1.5,cy-i,R0-i*2,start,Math.max(start+0.01,end));ctx.stroke();
+  }
+  if(label){ctx.fillStyle=`rgba(${INK},0.9)`;ctx.font=`700 ${Math.round(R0*0.55)}px "Shippori Mincho",serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,cx,cy+4);}
+}
+function drawBody(W,H,active,level,doneCount){
+  // 座った人の輪郭と、腹・胸・頭の3点
+  const u=Math.min(W/1.1,H)/10,cx=W/2,top=H/2-u*4.6;
+  ctx.strokeStyle=`rgba(${INK},0.6)`;ctx.lineWidth=2.5;ctx.lineJoin='round';
+  ctx.beginPath();ctx.arc(cx,top+u*1.1,u*1.05,0,Math.PI*2);ctx.stroke(); // 頭
+  ctx.beginPath();
+  ctx.moveTo(cx-u*0.45,top+u*2.1);ctx.lineTo(cx-u*0.5,top+u*2.6);
+  ctx.quadraticCurveTo(cx-u*2.1,top+u*2.9,cx-u*2.0,top+u*4.4);
+  ctx.quadraticCurveTo(cx-u*2.0,top+u*6.6,cx-u*1.6,top+u*7.3);
+  ctx.quadraticCurveTo(cx-u*3.8,top+u*7.6,cx-u*3.6,top+u*8.4);
+  ctx.quadraticCurveTo(cx,top+u*9.2,cx+u*3.6,top+u*8.4);
+  ctx.quadraticCurveTo(cx+u*3.8,top+u*7.6,cx+u*1.6,top+u*7.3);
+  ctx.quadraticCurveTo(cx+u*2.0,top+u*6.6,cx+u*2.0,top+u*4.4);
+  ctx.quadraticCurveTo(cx+u*2.1,top+u*2.9,cx+u*0.5,top+u*2.6);
+  ctx.lineTo(cx+u*0.45,top+u*2.1);ctx.stroke();
+  const pts=[[cx,top+u*6.3],[cx,top+u*4.0],[cx,top+u*1.1]];
+  pts.forEach((pt,i)=>{
+    if(i===active){
+      const r=u*(0.7+1.3*level);
+      const g=ctx.createRadialGradient(pt[0],pt[1],0,pt[0],pt[1],r*1.6);
+      g.addColorStop(0,`rgba(${SHU},0.95)`);g.addColorStop(0.5,`rgba(${SHU},0.35)`);g.addColorStop(1,`rgba(${SHU},0)`);
+      ctx.fillStyle=g;ctx.beginPath();ctx.arc(pt[0],pt[1],r*1.6,0,Math.PI*2);ctx.fill();
+    }else{
+      ctx.fillStyle=i<doneCount?`rgba(${INK},0.75)`:`rgba(${INK},0.15)`;
+      ctx.beginPath();ctx.arc(pt[0],pt[1],u*0.28,0,Math.PI*2);ctx.fill();
+    }
+  });
+}
+
+/* ========== 1) 秒数で進む呼吸(4-7-8・ボックス・コヒーレント・自分の型) ========== */
+const PH_LABEL={in:'吸う',h1:'止める',out:'吐く',h2:'止める'};
+function startPattern(name,cfg,anim){
+  const ph=[['in',cfg.in],['h1',cfg.h1],['out',cfg.out],['h2',cfg.h2]].filter(x=>x[1]>0);
+  const keys=ph.map(x=>x[0]);
+  const L=ph.reduce((a,b)=>a+b[1],0);
+  let last='';
+  openRun(name,{
+    tick(el,W,H){
+      const cyc=Math.floor(el/L);
+      if(cyc>=cfg.cycles){finish(`${cfg.cycles}回 ・ ${fmtMin(L*cfg.cycles)}`);return;}
+      let w=el-cyc*L,i=0;while(i<ph.length-1&&w>=ph[i][1]){w-=ph[i][1];i++;}
+      const p=w/ph[i][1],k=ph[i][0];
+      const key=cyc+'-'+i;if(key!==last){last=key;cue(k);}
+      phaseEl.textContent=PH_LABEL[k];
+      subEl.textContent=Math.ceil(ph[i][1]-w)+'';
+      infoEl.textContent=`${cyc+1} / ${cfg.cycles} 回`;
+      let sc=k==='in'?0.45+0.55*ease(p):k==='h1'?1:k==='out'?1-0.55*ease(p):0.45;
+      if(anim==='square')drawSquare(W,H,i,p,keys);
+      else if(anim==='wave')drawWave(W,H,sc,el);
+      else drawCircle(W,H,sc,1);
+    },
+    summary(){const el=Math.max(0,clock.el());return `${Math.min(cfg.cycles,Math.floor(el/L))}回 ・ ${fmtMin(el)}`;}
+  });
+}
+
+/* ========== 2) 数息観 ========== */
+const KAN=['','一','二','三','四','五','六','七','八','九','十'];
+function startCount(name,cfg){
+  let n=0,total=0;const T=cfg.minutes*60;
+  openRun(name,{
+    onStart(){extraEl.innerHTML='<p class="note" style="text-align:center">吐く息ごとに、画面のどこかを軽くタップ</p>';},
+    tick(el,W,H){
+      if(el>=T){finish(`${cfg.minutes}分 ・ 数えた息 ${total}回`);return;}
+      drawEnso(W,H,el/T,0.6,n?KAN[n]:'');
+      phaseEl.textContent=n?'':'吐きながら 一';
+      subEl.textContent='残り '+Math.ceil((T-el)/60)+'分';
+      infoEl.textContent=`数えた息 ${total}`;
+    },
+    tap(){n=n%10+1;total++;cue('tick');},
+    summary(){return `${fmtMin(Math.max(0,clock.el()))} ・ 数えた息 ${total}回`;}
+  });
+}
+runEl.addEventListener('pointerdown',e=>{
+  if(!R||R.done||!R.tap||clock.paused||!R.started)return;
+  if(e.target.closest('button'))return;
+  R.tap();
+});
+
+/* ========== 3) ヴィム・ホフ法(応用型) ========== */
+const IN_T=5.5; // 回復の息止めで吸う秒数(残りが止める秒数)
+function startWimHof(name,cfg){
+  let st='breathe',t0=0,round=1,lastB=-1;const holds=[];
+  const go=(s,el)=>{st=s;t0=el;};
+  const r={
+    onStart(){t0=0;},
+    tick(el,W,H){
+      const t=el-t0;infoEl.textContent=`${round} / ${cfg.rounds} 回目`;
+      if(st==='breathe'){
+        const b=Math.floor(t/cfg.pace),p=(t%cfg.pace)/cfg.pace;
+        if(b>=cfg.breaths){go('retain',el);cue('out');extraEl.innerHTML='<button class="fill tapbtn" id="whTap">苦しくなったら タップして吸う</button>';
+          document.getElementById('whTap').onclick=()=>{holds.push(el2());go('recoverIn',clock.el());cue('in');extraEl.innerHTML='';};return;}
+        if(b!==lastB){lastB=b;cue('tick');}
+        const inh=p<0.5;phaseEl.textContent=inh?'深く吸う':'力を抜いて吐く';
+        subEl.textContent=`${b+1} / ${cfg.breaths}`;
+        drawCircle(W,H,inh?0.45+0.55*ease(p*2):1-0.55*ease((p-0.5)*2),1,String(b+1));
+      }else if(st==='retain'){
+        phaseEl.textContent='吐いて 止める';subEl.textContent='楽にして、そのまま';
+        drawEnso(W,H,1,0.35,mmss(t));
+      }else if(st==='recoverIn'){
+        phaseEl.textContent='締めて 大きく吸う';subEl.textContent='肛門を締めながら';
+        drawCircle(W,H,0.45+0.55*ease(t/IN_T),1,String(Math.ceil(cfg.recover-t)));
+        if(t>=IN_T){go('recoverHold',el);cue('h1');}
+      }else if(st==='recoverHold'){
+        phaseEl.textContent='止める';subEl.textContent='締めたまま';
+        drawCircle(W,H,1,1,String(Math.ceil(cfg.recover-IN_T-t)));
+        if(t>=cfg.recover-IN_T){go('release',el);cue('out');}
+      }else if(st==='release'){
+        phaseEl.textContent='自然な呼吸に戻してください';phaseEl.classList.add('long');subEl.textContent=(round<cfg.rounds?'次のラウンドまで残り時間 ':'残り時間 ')+Math.max(0,Math.ceil(cfg.natural-t))+'秒';
+        drawCircle(W,H,1-0.55*ease(t/3),t<3?1:0.6,String(Math.max(0,Math.ceil(cfg.natural-t))));
+        if(t>=cfg.natural){phaseEl.classList.remove('long');
+          if(round>=cfg.rounds){r.done2();return;}
+          round++;lastB=-1;go('rest',el);
+        }
+      }else if(st==='rest'){
+        phaseEl.textContent='次の回へ';subEl.textContent=String(Math.ceil(3-t));drawCircle(W,H,0.45,0.4);
+        if(t>=3){go('breathe',el);}
+      }
+    },
+    done2(){
+      const rec={d:todayStr(),holds:holds.slice()};S.whHist.unshift(rec);S.whHist=S.whHist.slice(0,30);save();
+      finish(resultTable());
+    },
+    summary(){if(holds.length){const rec={d:todayStr(),holds:holds.slice()};S.whHist.unshift(rec);S.whHist=S.whHist.slice(0,30);save();}return resultTable();}
+  };
+  function el2(){return clock.el()-t0;}
+  function resultTable(){
+    let h='<b>息を止めていられた時間</b><table>'+holds.map((s,i)=>`<tr><td>${i+1}回目</td><td>${mmss(s)}</td></tr>`).join('')+'</table>';
+    const prev=S.whHist.slice(1,6);
+    if(prev.length)h+='<div class="hist">これまで(最長):'+prev.map(x=>x.d.slice(5).replace('-','/')+' '+mmss(Math.max(...x.holds))).join(' ・ ')+'</div>';
+    return h;
+  }
+  openRun(name,r);
+}
+function mmss(s){s=Math.max(0,Math.floor(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
+function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+
+/* ========== 4) ハミング瞑想(マイクで数える) ========== */
+const HUM=[{v:'アー',part:'お腹'},{v:'オー',part:'胸'},{v:'ンー',part:'頭の中心'}];
+function startHum(name,cfg){
+  let stream=null,an=null,buf=null,mode='mic',stage=0,count=0,thr=-40,noise=[],calib=true,calibStart=0;
+  let on=false,onT=0,aboveT=0,belowT=0,lastT=0,level=0,rest=false,restT=0;
+  const N=cfg.count;
+  const r={
+    noPrep:true,silentStart:true,
+    async onStart(){
+      try{
+        stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+        const ac=audio();const src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=2048;src.connect(an);buf=new Float32Array(an.fftSize);
+      }catch(e){mode='tap';calib=false;}
+      calibStart=clock.el();
+      drawExtra();
+    },
+    tick(el,W,H){
+      const dt=lastT?el-lastT:0;lastT=el;
+      let db=-100;
+      if(an){an.getFloatTimeDomainData(buf);let s=0;for(let i=0;i<buf.length;i++)s+=buf[i]*buf[i];db=20*Math.log10(Math.sqrt(s/buf.length)+1e-9);}
+      if(calib&&mode==='mic'){
+        phaseEl.textContent='静かに';subEl.textContent='周りの音を測っています';
+        if(an)noise.push(db);
+        drawBody(W,H,-1,0,0);
+        if(el-calibStart>=1.5&&noise.length){noise.sort((a,b)=>a-b);const med=noise[Math.floor(noise.length/2)];thr=Math.max(-70,Math.min(-15,med+cfg.sens));calib=false;playStartEnd();drawExtra();}
+        return;
+      }
+      if(stage>=HUM.length){return;}
+      const lv=Math.max(0,Math.min(1,(db-thr+12)/30));level+=(lv-level)*0.25;
+      if(rest){
+        phaseEl.textContent='次は'+HUM[stage].part+'で';subEl.textContent='「'+HUM[stage].v+'」';
+        drawBody(W,H,stage,0.15,stage);
+        if(el-restT>=3){rest=false;}
+        return;
+      }
+      if(mode==='mic'&&!clock.paused){
+        if(db>thr){aboveT+=dt;belowT=0;if(!on&&aboveT>=0.25){on=true;onT=el;}}
+        else if(db<thr-3){belowT+=dt;aboveT=0;if(on&&belowT>=0.35){on=false;if(el-onT-0.35>=1.0)add(1);}}
+      }
+      phaseEl.textContent='「'+HUM[stage].v+'」';
+      subEl.textContent=HUM[stage].part+'に意識を向けて';
+      infoEl.textContent=`${HUM[stage].v} ${count} / ${N}`;
+      drawBody(W,H,stage,mode==='mic'?(on?0.4+level*0.6:level*0.3):0.5,stage);
+      const m=document.getElementById('humMeter');
+      if(m){m.querySelector('i').style.width=Math.max(0,Math.min(100,(db+80)/70*100))+'%';m.querySelector('em').style.left=Math.max(0,Math.min(100,(thr+80)/70*100))+'%';}
+    },
+    tap(){if(mode==='tap'&&!rest&&!calib)add(1);},
+    cleanup(){try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}},
+    summary(){return HUM.map((h,i)=>`${h.v} ${i<stage?N:i===stage?count:0}回`).join(' ・ ');}
+  };
+  function add(d){
+    if(stage>=HUM.length||calib)return;
+    count=Math.max(0,count+d);if(d>0)cue('tick');
+    if(count>=N){
+      SOUNDS.rin.play();stage++;count=0;on=false;
+      if(stage>=HUM.length){finish(HUM.map(h=>`${h.v} ${N}回`).join(' ・ '));return;}
+      rest=true;restT=clock.el();
+    }
+  }
+  function drawExtra(){
+    if(calib&&mode==='mic'){extraEl.innerHTML='';return;}
+    extraEl.innerHTML=(mode==='mic'
+      ?'<div class="meter" id="humMeter"><i></i><em></em></div><p class="note" style="text-align:center;margin:2px">赤い線を声が越えている間を「声」と聞き分けます</p>'
+      :'<p class="note" style="text-align:center">マイクが使えないため、1回ごとに画面をタップして数えます</p>')
+      +'<div class="row" style="justify-content:center"><button class="small" id="humMinus">−1</button><button class="small" id="humPlus">+1</button></div>';
+    document.getElementById('humPlus').onclick=()=>add(1);
+    document.getElementById('humMinus').onclick=()=>add(-1);
+  }
+  openRun(name,r);
+}
+
+/* ========== 設定画面 ========== */
+function initSettings(){
+  const se=document.getElementById('sStartEnd'),sp=document.getElementById('sPhase');
+  se.innerHTML=Object.keys(SOUNDS).map(k=>`<option value="${k}">${SOUNDS[k].name}</option>`).join('');
+  sp.innerHTML=Object.keys(PHASE_SOUNDS).map(k=>`<option value="${k}">${PHASE_SOUNDS[k].name}</option>`).join('');
+  se.value=S.settings.startEnd;sp.value=S.settings.phase;
+  const vol=document.getElementById('sVol'),vib=document.getElementById('sVib'),wk=document.getElementById('sWake');
+  vol.value=S.settings.vol;vib.checked=S.settings.vib;wk.checked=S.settings.wake;
+  se.onchange=()=>{S.settings.startEnd=se.value;save();};
+  sp.onchange=()=>{S.settings.phase=sp.value;save();};
+  vol.oninput=()=>{S.settings.vol=Number(vol.value);if(master)master.gain.value=S.settings.vol;save();};
+  vib.onchange=()=>{S.settings.vib=vib.checked;save();};
+  wk.onchange=()=>{S.settings.wake=wk.checked;save();};
+  const rb=document.getElementById('btnReset');
+  rb.onclick=()=>{if(confirmInline(rb)){try{localStorage.removeItem(LS)}catch(e){}location.reload();}};
+}
+
+/* ========== 起動 ========== */
+renderList();renderMine();initSettings();
+showTab(['rec','list','mine','set'].includes(S.tab)?S.tab:'rec');
+/* ========== PWA(電波なしでも動く) ========== */
+try{if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}}catch(e){}
+</script>
+</body>
+</html>
