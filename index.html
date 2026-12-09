@@ -194,7 +194,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v20',APP_DATE='2026-12-09';
+const APP_VERSION='v21',APP_DATE='2026-12-09';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true};
@@ -1005,14 +1005,16 @@ function startAware(name,cfg){
   const items=[];const startAt=new Date();
   let mode='ask',askT=0,rec=null,recOn=false,useSTT=!!(cfg.stt&&SR),lastVoice=0,lastText='',lastTextT=0,note='';
   let stream=null,an=null,buf=null,thr=-45,calib=[],volMode=false;
-  const q=new Audio('gestalt-q.mp3');
+  const q1=new Audio('gestalt-q.mp3'),q2=new Audio('gestalt-q2.mp3'); // 最初の問いかけ/途中の声掛け(短縮版)
+  let q=q1,asked=0,shrinkT=null;
   const T=cfg.minutes*60;
   function ask(){
     mode='ask';askT=clock.el();stopRec();
+    q=asked++?q2:q1;
     try{q.currentTime=0;q.volume=Math.min(1,S.settings.vol+0.2);const pr=q.play();if(pr&&pr.catch)pr.catch(()=>{mode='listen';startRec();lastVoice=clock.el();});}catch(e){mode='listen';}
   }
-  function toListen(){if(!R||R.done||mode!=='ask')return;mode='listen';lastVoice=clock.el();startRec();}
-  q.onended=toListen;q.onerror=toListen;
+  function toListen(){if(!R||R.done||mode!=='ask')return;mode='listen';if(shrinkT==null)shrinkT=clock.el();lastVoice=clock.el();startRec();}
+  q1.onended=toListen;q1.onerror=toListen;q2.onended=toListen;q2.onerror=toListen;
   function startRec(){
     if(!useSTT||recOn||clock.paused)return;
     try{
@@ -1043,7 +1045,7 @@ function startAware(name,cfg){
   const r={
     noPrep:true,silentStart:true,
     onStart(){if(!useSTT)startVol();ask();},
-    onPause(){stopRec();try{q.pause();}catch(e){}},
+    onPause(){stopRec();try{q1.pause();q2.pause();}catch(e){}},
     onResume(){if(mode==='ask'){try{q.play();}catch(e){}}else{lastVoice=clock.el();startRec();}},
     tick(el,W,H){
       const left=T-el;
@@ -1056,26 +1058,31 @@ function startAware(name,cfg){
       if(mode==='listen'&&canHear&&el-lastVoice>=cfg.silence)ask();
       // 音声が鳴らない・終わりが来ないときの保険
       if(mode==='ask'&&!clock.paused&&el-askT>(isFinite(q.duration)&&q.duration>0?q.duration:4)+1.5)toListen();
+      /* 3領域の絵はずっと出しておく。最初の問いかけの後は70%に縮めて左へ寄せ、右に点を打つ小さな円を出す */
+      const k=shrinkT==null?0:ease(Math.min(1,(el-shrinkT)/1.2));
+      let iw=W,ih=H;
+      if(awareImg&&awareImg.complete&&awareImg.naturalWidth){const sc=Math.min(W/awareImg.naturalWidth,H/awareImg.naturalHeight);iw=awareImg.naturalWidth*sc;ih=awareImg.naturalHeight*sc;}
+      const f=1-0.3*k,w2=iw*f,h2=ih*f,x2=((W-iw)/2)*(1-k)+4*k,y2=(H-h2)/2;
+      if(awareImg&&awareImg.complete&&awareImg.naturalWidth)ctx.drawImage(awareImg,x2,y2,w2,h2);
+      if(k>0){const ax=x2+w2,avail=W-ax,zr=Math.min(avail/2/1.4,H*0.18);ctx.globalAlpha=k;drawZones(ax+avail/2,H/2,zr,items,false);ctx.globalAlpha=1;}
       if(mode==='ask'){
-        phaseEl.textContent='あなたは今、何に気づいていますか';phaseEl.classList.add('long');
-        if(awareImg&&awareImg.complete&&awareImg.naturalWidth){const sc=Math.min(W/awareImg.naturalWidth,H/awareImg.naturalHeight);const w=awareImg.naturalWidth*sc,h=awareImg.naturalHeight*sc;ctx.drawImage(awareImg,(W-w)/2,(H-h)/2,w,h);}
+        phaseEl.textContent=asked>1?'今、何に気づいていますか':'あなたは今、何に気づいていますか';phaseEl.classList.add('long');
       }else{
         phaseEl.textContent='今、私は〜に気づいています';phaseEl.classList.add('long');
-        {const zr=Math.min(W,H)*0.15;drawZones(W-zr*1.65,zr*1.55,zr,items,false);}
         if(cfg.show&&lastText&&el-lastTextT<6){ctx.fillStyle=`rgba(${INK},${0.75*(1-(el-lastTextT)/6)})`;ctx.font='18px "Zen Kaku Gothic New",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(lastText.slice(0,22),W/2,H*0.62);}
       }
       subEl.textContent=`残り ${mmss(left)} ・ 気づき ${items.length}`+(note?` ・ ${note}`:'');
       infoEl.textContent=useSTT?'文字にして保存中':'';
     },
     end(){
-      stopRec();try{q.pause();}catch(e){}
+      stopRec();try{q1.pause();q2.pause();}catch(e){}
       const sess={d:startAt.toISOString(),minutes:cfg.minutes,items:items.slice()};
       if(items.length){S.aware.unshift(sess);S.aware=S.aware.slice(0,300);save();}
       const c=k=>items.filter(i=>i.area===k).length;
       finish(`気づき ${items.length}個 ・ 内部 ${c('in')} ・ 中間 ${c('mid')} ・ 外部 ${c('out')}`+(c('unk')?` ・ 不明 ${c('unk')}`:'')+(items.length?'<br><span class="hist">「これまでの気づきの記録」で読み返し・領域の直し・コピーができます</span>':''));
       R.finalDraw=(W,H)=>drawZones(W/2,H*0.52,Math.min(W,H)*0.36,items,true);
     },
-    cleanup(){stopRec();try{q.pause();}catch(e){}try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}},
+    cleanup(){stopRec();try{q1.pause();q2.pause();}catch(e){}try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}},
     summary(){return '';}
   };
   // 「終わる」で途中終了したときも保存する
