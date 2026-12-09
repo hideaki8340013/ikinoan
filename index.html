@@ -120,6 +120,11 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
     <div id="allList"></div>
   </section>
 
+  <!-- 瞑想 -->
+  <section class="tab" id="tab-medi">
+    <div id="mediList"></div>
+  </section>
+
   <!-- 自分の型 -->
   <section class="tab" id="tab-mine">
     <h2>自分の型 <small>秒数と回数を決めて保存</small></h2>
@@ -157,6 +162,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <nav>
   <button data-tab="rec"><span class="ic">今</span>おすすめ</button>
   <button data-tab="list"><span class="ic">息</span>呼吸法</button>
+  <button data-tab="medi"><span class="ic">瞑</span>瞑想</button>
   <button data-tab="mine"><span class="ic">型</span>自分の型</button>
   <button data-tab="set"><span class="ic">設</span>設定</button>
 </nav>
@@ -182,7 +188,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v6',APP_DATE='2026-12-09';
+const APP_VERSION='v16',APP_DATE='2026-12-09';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true};
@@ -224,7 +230,7 @@ const P={
   wh:{name:'ヴィム・ホフ法(応用型)',group:'強い呼吸',tag:'朝・目を覚ます',type:'wimhof',
     def:{rounds:2,breaths:30,pace:5,recover:20,natural:60},
     fields:[['breaths','深い呼吸',10,50,5,'回'],['pace','1呼吸の長さ',2,8,0.5,'秒'],['recover','回復の息止め(吸う+止める)',10,40,1,'秒'],['natural','自然な呼吸',10,180,5,'秒'],['rounds','くり返す',1,6,1,'回']],
-    desc:'深い呼吸を30回 → 吐き切って止める → 肛門を締めて大きく息を吸って止める → 自然な呼吸に戻す。これを何回かくり返します。',
+    desc:'深い呼吸を30回 → 吐き切って止める → 肛門を締めて大きく息を吸って止める → 自然な呼吸に戻す。これを何回かくり返します。全身に生命力・活力がみなぎります。',
     how:['深く吸って、力を抜いて吐く。吐き切らなくてよいです。','30回の後、吐いて息を止めます。苦しくなったら画面の大きなボタンをタップ。','肛門を締めながら大きく吸い、そのまま止めます(回復の息止め)。','吐いて「自然な呼吸に戻してください」と出たら、楽な呼吸で休みます(初期値60秒)。','息を止めていられた時間は記録に残ります。']},
   hum:{name:'ハミング瞑想(アー・オー・ンー)',group:'声を使う呼吸',tag:'夕方・体に響かせる',type:'hum',
     def:{count:15,sens:15},
@@ -232,7 +238,25 @@ const P={
     desc:'お腹に意識を向けて「アー」、胸に意識を向けて「オー」、頭の中心に意識を向けて「ンー」。それぞれ15回、息を長く吐きながら声を響かせます。',
     how:['始めると、マイク(スマホの集音)の使用許可を聞かれます。','最初の1.5秒は静かにしてください。周りの音の大きさを測ります。','声が切れると1回と数えます。数え漏れは画面の「+1」で直せます。','「声を聞き分ける強さ」の数字を大きくすると、周りの音を拾いにくくなります。']}
 };
+Object.assign(P,{
+  geoInf:{name:'∞(無限大)のワーク',group:'ハトホル 幾何学のワーク',tag:'頭の中の言葉を静める',type:'geo',
+    def:{each:60,period:10,observe:30,ground:20},
+    fields:[['each','片回りの時間',20,180,10,'秒'],['period','8の字を1周する時間',4,20,1,'秒'],['observe','休んで観察',0,120,10,'秒'],['ground','意識を下へ降ろす',0,60,10,'秒']],
+    desc:'鼻の付け根の奥を交点にした横向きの8の字(∞)を頭の中に思い描き、白い光の点をその線に沿ってゆっくり動かします。途中で回る向きを変えます(時計回り → 反時計回り)。',
+    how:['光の点が速すぎないように。画面の点の速さに合わせます。','線が消えたり点が外れたりしたら、一呼吸おいて描き直します。','終わったら休んで、頭の感覚・思考・感情を観察します。','最後に意識をお腹から足の裏へ降ろして終えます。']},
+  geoRing:{name:'輪(原子)のワーク',group:'ハトホル 幾何学のワーク',tag:'視点の角度を変える',type:'geo',
+    def:{sets:1,hold:30,period:8,observe:30,ground:20},
+    fields:[['period','輪を1周する時間',3,20,1,'秒'],['hold','1つの傾きの時間',10,120,5,'秒'],['sets','セット数(1セット=傾き8段階)',1,6,1,'回'],['observe','休んで観察',0,120,10,'秒'],['ground','意識を下へ降ろす',0,60,10,'秒']],
+    desc:'視点を後頭部の側に置き、頭のまわりを回る光の点を思い描きます。1つの傾きで約30秒回したら、輪を45度傾けます。傾きが8段階で1回転して元の水平に戻ったところで1セットです。',
+    how:['画面は後頭部の側から見た輪です。光の点が向こう側を通るときは薄くなります。','傾きが変わるときに小さな合図が鳴ります。1セット終わるとりんが鳴ります。','終わったら休んで、頭の感覚・思考・感情を観察します。','最後に意識をお腹から足の裏へ降ろして終えます。']},
+  geoOcta:{name:'正八面体のワーク',group:'ハトホル 幾何学のワーク',tag:'外から眺める視点へ',type:'geo',
+    def:{rot:30,turn:12,view:30,descend:20,light:60,observe:30,ground:20},
+    fields:[['rot','回転1つの時間',10,120,5,'秒'],['turn','1回転にかける時間',4,30,1,'秒'],['view','1つの視点で眺める時間',10,90,5,'秒'],['descend','ゆっくり降りる',5,60,5,'秒'],['light','光を迎え入れる',10,180,10,'秒'],['observe','休んで観察',0,120,10,'秒'],['ground','意識を下へ降ろす',0,60,10,'秒']],
+    desc:'頭の中に小さな金色の正八面体を思い描き、頂点の1つを鼻の方へ向けます。時計回り、反時計回り、横に倒して回したあと、頭の後ろ・斜め上30cm・60cm・90cm・真上から順に眺め、ゆっくり降ります。最後に、上の頂点から真上90cmまでの線を軸に回し、上から光を迎え入れます。',
+    how:['画面は後頭部の側から見た八面体です。朱と藍の面が目印です。','回す速さは画面の絵に合わせて、ゆっくり。','眺める段階では、自分の小さな分身が離れた場所から見ていると想像してもかまいません。','光を迎え入れる段階では、上から入った光が脳の中に広がるのを思い描きます。','終わったら休んで観察し、最後に意識をお腹から足の裏へ降ろして終えます。']}
+});
 const GROUP_ORDER=['数を数えて整える','強い呼吸','声を使う呼吸'];
+const MEDI_GROUPS=['ハトホル 幾何学のワーク'];
 const PERIODS=[
   {key:'morning',name:'朝',from:5,to:10,msg:'体を起こして、頭をすっきりさせる時間です。',rec:['wh','box']},
   {key:'day',name:'日中',from:10,to:17,msg:'仕事の合間に、短く整える時間です。',rec:['box','coh']},
@@ -249,6 +273,7 @@ function estSec(id){
   if(t==='count')return p.minutes*60;
   if(t==='wimhof')return p.rounds*(p.breaths*p.pace+60+p.recover+p.natural+3);
   if(t==='hum')return p.count*3*8+10;
+  if(t==='geo')return geoSegs(id,p).reduce((a,b)=>a+b.dur,0);
   return 0;
 }
 
@@ -319,12 +344,16 @@ function renderRec(){
   document.getElementById('recList').innerHTML=per.rec.map(id=>practiceCard(id)).join('');
 }
 function renderList(){
+  document.getElementById('mediList').innerHTML=groupsHTML(MEDI_GROUPS);
+  document.getElementById('allList').innerHTML=groupsHTML(GROUP_ORDER);
+}
+function groupsHTML(groups){
   let h='';
-  GROUP_ORDER.forEach(g=>{
+  groups.forEach(g=>{
     h+=`<h2>${g}</h2>`;
     Object.keys(P).filter(id=>P[id].group===g).forEach(id=>h+=practiceCard(id));
   });
-  document.getElementById('allList').innerHTML=h;
+  return h;
 }
 function renderMine(){
   const box=document.getElementById('mineList');
@@ -393,6 +422,7 @@ function openSheet(id){
     else if(p.type==='count')startCount(p.name,vals);
     else if(p.type==='wimhof')startWimHof(p.name,vals);
     else if(p.type==='hum')startHum(p.name,vals);
+    else if(p.type==='geo')startSegs(p.name,geoSegs(id,vals));
   };
   const tm=document.getElementById('shToMine');
   if(tm)tm.onclick=()=>{const c=Object.assign({id:'c'+Date.now(),name:p.name+'(自分の型)'},{in:vals.in,h1:vals.h1,out:vals.out,h2:vals.h2,cycles:vals.cycles});
@@ -767,6 +797,150 @@ function startHum(name,cfg){
   openRun(name,r);
 }
 
+/* ========== 5) ハトホル 幾何学のワーク(区切りごとに進む) ========== */
+function startSegs(name,segs){
+  let last=-1;const total=segs.reduce((a,b)=>a+b.dur,0);
+  openRun(name,{
+    tick(el,W,H){
+      let t=el,i=0;while(i<segs.length&&t>=segs[i].dur){t-=segs[i].dur;i++;}
+      if(i>=segs.length){finish(segs.filter(x=>x.main).map(x=>x.label).join(' → ')+'<br>'+fmtMin(total));return;}
+      const sg=segs[i];
+      if(i!==last){last=i;if(i>0){SOUNDS.rin.play();if(S.settings.vib&&navigator.vibrate){try{navigator.vibrate([60])}catch(e){}}}}
+      phaseEl.textContent=sg.label;phaseEl.classList.toggle('long',sg.label.length>7);
+      if(!sg.ring)subEl.textContent=(sg.sub?sg.sub+' ・ ':'')+'残り '+Math.ceil(sg.dur-t)+'秒';
+      infoEl.textContent=`${i+1} / ${segs.length}`;
+      sg.draw(W,H,t,t/sg.dur);
+    },
+    summary(){return fmtMin(Math.max(0,clock.el()));}
+  });
+}
+let ringLap=-1;
+function drawOcta2(W,H,o){
+  // o.axis:'z'(鼻へ向いた軸)/'x'(横)/'y'(縦), o.ang:回転角, o.tip:横に倒す割合, o.el:見下ろす角度, o.az:横の角度, o.scale, o.light
+  const cx=W/2,cy=H*(o.light!=null?0.6:0.5),R=Math.min(W*0.8,H*0.62)*(o.scale??1);
+  const el=(o.el||0)*Math.PI/180,az=(o.az||0)*Math.PI/180,a=o.ang||0,tip=(o.tip??0)*Math.PI/2;
+  const V=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].map(([x,y,z])=>{
+    // 1) 頂点(0,0,-1)を鼻の方へ。軸まわりの回転
+    if(o.axis==='z'){const c=Math.cos(a),s=Math.sin(a);[x,y]=[x*c+y*s,-x*s+y*c];}
+    else if(o.axis==='x'){
+      // 奥を向いていた軸を、右から左への水平に倒す(鼻の頂点が左へ)
+      const c2=Math.cos(tip),s2=Math.sin(tip);[x,z]=[x*c2+z*s2,-x*s2+z*c2];
+      // 自動車の車輪のように回す(上が奥へ、下が手前へ)
+      const c=Math.cos(a),s=Math.sin(a);[y,z]=[y*c+z*s,-y*s+z*c];}
+    else if(o.axis==='y'){const c=Math.cos(a),s=Math.sin(a);[x,z]=[x*c+z*s,-x*s+z*c];}
+    // 2) 見る位置(横の角度→見下ろす角度)
+    [x,z]=[x*Math.cos(az)+z*Math.sin(az),-x*Math.sin(az)+z*Math.cos(az)];
+    [y,z]=[y*Math.cos(el)-z*Math.sin(el),y*Math.sin(el)+z*Math.cos(el)];
+    const k=R*0.5;return [cx+x*k,cy-y*k,z];});
+  if(o.light!=null){
+    // 上の頂点から真上へのびる軸と、降りてくる光
+    const top=V[2],ly=H*0.04;
+    ctx.strokeStyle=`rgba(${SHU},0.35)`;ctx.lineWidth=2;ctx.setLineDash([4,6]);ctx.beginPath();ctx.moveTo(top[0],ly);ctx.lineTo(top[0],top[1]);ctx.stroke();ctx.setLineDash([]);
+    const ph=(o.light%4)/4,yy=ly+(top[1]-ly)*Math.min(1,ph*1.4);
+    if(ph<0.72)drawLight(top[0],yy,R*0.035);
+    const spread=Math.max(0,(ph-0.7)/0.3);
+    if(spread>0){const g=ctx.createRadialGradient(cx,cy,0,cx,cy,R*0.6*spread+1);g.addColorStop(0,`rgba(255,250,230,${0.7*(1-spread*0.6)})`);g.addColorStop(1,'rgba(255,250,230,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,R*0.6*spread+1,0,Math.PI*2);ctx.fill();}
+  }
+  const F=[[0,2,4],[4,2,1],[1,2,5],[5,2,0],[0,3,4],[4,3,1],[1,3,5],[5,3,0]]
+    .map(f=>({f,z:(V[f[0]][2]+V[f[1]][2]+V[f[2]][2])/3})).sort((p,q)=>p.z-q.z);
+  F.forEach(({f,z})=>{ctx.beginPath();ctx.moveTo(V[f[0]][0],V[f[0]][1]);ctx.lineTo(V[f[1]][0],V[f[1]][1]);ctx.lineTo(V[f[2]][0],V[f[2]][1]);ctx.closePath();
+    const k=f.join(),dep=(z+1)/2;
+    ctx.fillStyle=k==='0,2,4'?`rgba(${SHU},${0.06+0.8*dep*dep})`:k==='1,3,5'?`rgba(${AI},${0.06+0.75*dep*dep})`:`rgba(184,140,48,${0.10+0.16*dep})`;ctx.fill();
+    ctx.strokeStyle=`rgba(120,88,24,${0.35+0.5*dep})`;ctx.lineWidth=1.8;ctx.stroke();});
+  // 鼻の方へ向いた頂点の目印(最初の3つの回転)
+  if(o.axis!=='y'){const n=V[5];ctx.fillStyle=`rgba(${INK},0.55)`;ctx.beginPath();ctx.arc(n[0],n[1],4,0,Math.PI*2);ctx.fill();}
+}
+function geoSegs(id,v){
+  ringLap=-1;
+  const S2=[];
+  if(id==='geoInf'){
+    S2.push({label:'時計回り',sub:'交点は鼻の付け根の奥',dur:v.each,main:1,draw:(W,H,t)=>drawInf(W,H,t,v.period,1)});
+    S2.push({label:'反時計回り',sub:'ゆっくり、線から外さずに',dur:v.each,main:1,draw:(W,H,t)=>drawInf(W,H,t,v.period,-1)});
+  }else if(id==='geoRing'){
+    for(let k=0;k<v.sets;k++){
+      const G=v.hold;
+      S2.push({label:'輪を回す',sub:'',dur:G*8,main:k===0,ring:1,draw:(W,H,t)=>{
+        const st=Math.floor(t/G),tg=t-st*G;
+        if(st!==ringLap){ringLap=st;if(st>0)cue('tick');}
+        const tilt=45*st+45*ease(Math.max(0,(tg-(G-1))/1));
+        subEl.textContent=`傾き ${45*st}°(${st+1} / 8)・ 残り ${Math.ceil(G-tg)}秒`+(v.sets>1?` ・ ${k+1} / ${v.sets} セット`:'');
+        drawRing(W,H,t,v.period,-tilt); // 傾ける向き(v10で逆向きに)
+      }});
+    }
+  }else if(id==='geoOcta'){
+    const w=Math.PI*2/v.turn;
+    S2.push({label:'時計回り',sub:'軸は画面の奥へ(鼻の方向)',dur:v.rot,main:1,draw:(W,H,t)=>drawOcta2(W,H,{axis:'z',ang:t*w,el:0,az:0})});
+    S2.push({label:'反時計回り',sub:'軸は画面の奥へ(鼻の方向)',dur:v.rot,main:1,draw:(W,H,t)=>drawOcta2(W,H,{axis:'z',ang:-t*w,el:0,az:0})});
+    S2.push({label:'横に倒して回す',sub:'軸は左右に水平。車の車輪の向き(上が奥へ)',dur:v.rot,main:1,draw:(W,H,t)=>drawOcta2(W,H,{axis:'x',ang:t>=3?(t-3)*w:0,tip:ease(Math.min(1,t/3)),el:0,az:0})});
+    const VIEWS=[['頭の後ろから',0,1],['斜め上30cmから',30,0.8],['斜め上60cmから',45,0.66],['斜め上90cmから',60,0.54],['真上から',88,0.48]];
+    VIEWS.forEach(([l,e,sc],k)=>{const pe=k?VIEWS[k-1][1]:0,ps=k?VIEWS[k-1][2]:1;
+      S2.push({label:l,sub:'眺める',dur:v.view,main:k===0,draw:(W,H,t)=>{const q=ease(Math.min(1,t/2.5));drawOcta2(W,H,{axis:'z',ang:0,el:pe+(e-pe)*q,az:0,scale:ps+(sc-ps)*q});}});});
+    S2.push({label:'ゆっくり降りる',sub:'',dur:v.descend,main:1,draw:(W,H,t,p)=>{const q=ease(p);drawOcta2(W,H,{axis:'z',ang:0,el:88-76*q,az:0,scale:0.48+0.52*q});}});
+    S2.push({label:'光を迎え入れる',sub:'上の頂点から真上90cmの線を軸に',dur:v.light,main:1,draw:(W,H,t)=>drawOcta2(W,H,{axis:'y',ang:t*w,el:12,az:0,light:t})});
+  }
+  if(v.observe>0)S2.push({label:'休んで観察',sub:'頭の感覚・思考・感情',dur:v.observe,draw:(W,H,t)=>{drawGlow(W/2,H*0.5,Math.min(W,H)*0.3*(1+0.06*Math.sin(t*1.2)),0.28);}});
+  if(v.ground>0)S2.push({label:'意識を下へ降ろす',sub:'お腹から足の裏へ',dur:v.ground,draw:(W,H,t,p)=>{
+    const y=H*0.12+H*0.78*ease(Math.min(1,p*1.6));
+    ctx.strokeStyle=`rgba(${SHU},0.25)`;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(W/2,H*0.12);ctx.lineTo(W/2,y);ctx.stroke();
+    drawLight(W/2,y,Math.min(W,H)*0.035);}});
+  return S2;
+}
+function drawGlow(x,y,r,a){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${SHU},${a})`);g.addColorStop(1,`rgba(${SHU},0)`);ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
+function drawLight(x,y,u){
+  drawGlow(x,y,u*2.4,0.55);
+  ctx.fillStyle='#fffdf6';ctx.strokeStyle=`rgba(${INK},0.55)`;ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.arc(x,y,u*0.6,0,Math.PI*2);ctx.fill();ctx.stroke();
+}
+function drawHeadFront(cx,cy,R,a){
+  ctx.strokeStyle=`rgba(${INK},${a})`;ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.ellipse(cx,cy,R*0.8,R,0,0,Math.PI*2);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(cx-R*0.38,cy+R*0.92);ctx.lineTo(cx-R*0.42,cy+R*1.35);ctx.moveTo(cx+R*0.38,cy+R*0.92);ctx.lineTo(cx+R*0.42,cy+R*1.35);ctx.stroke();
+}
+function drawInf(W,H,t,period,dir){
+  const cx=W/2,cy=H*0.5,R=Math.min(W*0.62,H*0.5);
+  const ny=cy,a=R*0.78;
+  const pt=th=>{const s=Math.sin(th),c=Math.cos(th),d=1+s*s;return [cx+a*c/d,ny+a*s*c/d];};
+  ctx.strokeStyle=`rgba(${INK},0.2)`;ctx.lineWidth=2.5;ctx.beginPath();
+  for(let k=0;k<=160;k++){const q=pt(k/160*Math.PI*2);k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);}ctx.stroke();
+  const th=dir*t/period*Math.PI*2;
+  ctx.strokeStyle=`rgba(${SHU},0.55)`;ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();
+  for(let k=0;k<=30;k++){const q=pt(th-dir*k/30*Math.PI*0.6);k?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);}ctx.stroke();
+  ctx.fillStyle=`rgba(${INK},0.35)`;ctx.beginPath();ctx.arc(cx,ny,3,0,Math.PI*2);ctx.fill();
+  const q=pt(th);drawLight(q[0],q[1],R*0.055);
+  // 回る向きの矢印(右の輪の上)
+  ctx.fillStyle=`rgba(${INK},0.45)`;ctx.font='15px "Zen Kaku Gothic New",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(dir>0?'時計回り ↻':'反時計回り ↺',cx,cy+a*0.62);
+}
+function drawRing(W,H,t,period,tiltDeg){
+  const cx=W/2,cy=H*0.5,R=Math.min(W*0.42,H*0.36),r=R,el=4*Math.PI/180,al=tiltDeg*Math.PI/180;
+  const az=25*Math.PI/180;const P3=th=>{const x0=r*Math.cos(th),zt=r*Math.sin(th);const xt=x0*Math.cos(al),y1=x0*Math.sin(al);const x=xt*Math.cos(az)+zt*Math.sin(az),z1=-xt*Math.sin(az)+zt*Math.cos(az);
+    const y2=y1*Math.cos(el)-z1*Math.sin(el),z2=y1*Math.sin(el)+z1*Math.cos(el);return [cx+x,cy-y2,z2];};
+  const seg=(front)=>{ctx.beginPath();let on=false;for(let k=0;k<=160;k++){const q=P3(k/160*Math.PI*2);const ok=front?q[2]>=0:q[2]<0;
+    if(ok){on?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]);on=true;}else on=false;}ctx.stroke();};
+  ctx.lineWidth=2;ctx.strokeStyle=`rgba(${INK},0.12)`;ctx.setLineDash([5,5]);seg(false);ctx.setLineDash([]);
+  const th=t/period*Math.PI*2,q=P3(th);
+  if(q[2]<0){ctx.globalAlpha=0.45;drawLight(q[0],q[1],R*0.04);ctx.globalAlpha=1;}
+  // 中心(頭の中心の目印)
+  ctx.fillStyle=`rgba(${INK},0.3)`;ctx.beginPath();ctx.arc(cx,cy,3,0,Math.PI*2);ctx.fill();
+  ctx.lineWidth=2.5;ctx.strokeStyle=`rgba(${INK},0.55)`;seg(true);
+  if(q[2]>=0)drawLight(q[0],q[1],R*0.05);
+}
+function drawOcta(W,H,yaw,pitch,out,elBase){
+  const cx=W/2,cy=H*0.5,R0=Math.min(W*0.85,H*0.7),sc=1-0.55*out,el=((elBase??15)+30*out)*Math.PI/180;
+  const R=R0*sc;
+  const V=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]].map(([x,y,z])=>{
+    let x1=x*Math.cos(yaw)+z*Math.sin(yaw),z1=-x*Math.sin(yaw)+z*Math.cos(yaw),y1=y;
+    let y2=y1*Math.cos(pitch)-z1*Math.sin(pitch),z2=y1*Math.sin(pitch)+z1*Math.cos(pitch);
+    let y3=y2*Math.cos(el)-z2*Math.sin(el),z3=y2*Math.sin(el)+z2*Math.cos(el);
+    const k=R*0.5;return [cx+x1*k,cy-y3*k,z3];});
+  const F=[[0,2,4],[4,2,1],[1,2,5],[5,2,0],[0,3,4],[4,3,1],[1,3,5],[5,3,0]]
+    .map(f=>({f,z:(V[f[0]][2]+V[f[1]][2]+V[f[2]][2])/3})).sort((a,b)=>a.z-b.z);
+  F.forEach(({f,z})=>{ctx.beginPath();ctx.moveTo(V[f[0]][0],V[f[0]][1]);ctx.lineTo(V[f[1]][0],V[f[1]][1]);ctx.lineTo(V[f[2]][0],V[f[2]][1]);ctx.closePath();
+    const k=f.join(),dep=(z+1)/2;
+    /* 目印の面:朱と藍の2面(向かい合う面) */
+    ctx.fillStyle=k==='0,2,4'?`rgba(${SHU},${0.06+0.8*dep*dep})`:k==='1,3,5'?`rgba(${AI},${0.06+0.75*dep*dep})`:`rgba(184,140,48,${0.10+0.16*dep})`;ctx.fill();ctx.strokeStyle=`rgba(120,88,24,${0.35+0.5*(z+1)/2})`;ctx.lineWidth=1.8;ctx.stroke();});
+}
+
 /* ========== 設定画面 ========== */
 function initSettings(){
   document.getElementById('appVer').textContent=APP_VERSION;
@@ -788,7 +962,7 @@ function initSettings(){
 
 /* ========== 起動 ========== */
 renderList();renderMine();initSettings();
-showTab(['rec','list','mine','set'].includes(S.tab)?S.tab:'rec');
+showTab(['rec','list','medi','mine','set'].includes(S.tab)?S.tab:'rec');
 /* ========== PWA(電波なしでも動く) ========== */
 try{if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}}catch(e){}
 </script>
