@@ -146,6 +146,11 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
       <p style="margin:0 0 8px">設定・自分の型・記録は、<b>この端末のブラウザにだけ</b>保存されます。</p>
       <button class="shu small" id="btnReset">すべて最初の状態に戻す</button>
     </div>
+    <h2>このアプリの版</h2>
+    <div class="card">
+      <div class="toggle" style="border:0"><span>息の庵</span><b id="appVer" style="font-family:var(--mincho);font-size:22px"></b></div>
+      <p class="note" style="margin:0" id="appVerDate"></p>
+    </div>
   </section>
 </main>
 
@@ -176,6 +181,8 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 
 <script>
 'use strict';
+/* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
+const APP_VERSION='v6',APP_DATE='2026-12-09';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true};
@@ -762,6 +769,8 @@ function startHum(name,cfg){
 
 /* ========== 設定画面 ========== */
 function initSettings(){
+  document.getElementById('appVer').textContent=APP_VERSION;
+  document.getElementById('appVerDate').textContent='更新日 '+APP_DATE;
   const se=document.getElementById('sStartEnd'),sp=document.getElementById('sPhase');
   se.innerHTML=Object.keys(SOUNDS).map(k=>`<option value="${k}">${SOUNDS[k].name}</option>`).join('');
   sp.innerHTML=Object.keys(PHASE_SOUNDS).map(k=>`<option value="${k}">${PHASE_SOUNDS[k].name}</option>`).join('');
