@@ -683,14 +683,18 @@ function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMo
 const HUM=[{v:'アー',part:'お腹'},{v:'オー',part:'胸'},{v:'ンー',part:'頭の中心'}];
 function startHum(name,cfg){
   let stream=null,an=null,buf=null,mode='mic',stage=0,count=0,thr=-40,noise=[],calib=true,calibStart=0;
-  let on=false,onT=0,aboveT=0,belowT=0,lastT=0,level=0,rest=false,restT=0,smDb=-100;
+  let on=false,onT=0,aboveT=0,belowT=0,lastT=0,level=0,rest=false,restT=0,smDb=-100,muteUntil=0;
   const N=cfg.count;
   const r={
     noPrep:true,silentStart:true,
     async onStart(){
       try{
         stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
-        const ac=audio();const src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=2048;src.connect(an);buf=new Float32Array(an.fftSize);
+        const ac=audio();const src=ac.createMediaStreamSource(stream);an=ac.createAnalyser();an.fftSize=2048;
+        /* 声の高さの範囲(90〜1000Hz)だけを聞く。息がマイクに当たる「ボッ」という低い音や「スー」という高い音を除く */
+        const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=90;hp.Q.value=0.7;
+        const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1000;lp.Q.value=0.7;
+        src.connect(hp);hp.connect(lp);lp.connect(an);buf=new Float32Array(an.fftSize);
       }catch(e){mode='tap';calib=false;}
       calibStart=clock.el();
       drawExtra();
@@ -714,6 +718,8 @@ function startHum(name,cfg){
         if(el-restT>=3){rest=false;}
         return;
       }
+      const muted=el<muteUntil;
+      if(muted){db=Math.min(db,thr-6);}
       if(mode==='mic'&&!clock.paused){
         if(db>thr){aboveT+=dt;belowT=0;if(!on&&aboveT>=0.25){on=true;onT=el;}}
         else if(db<thr-3){belowT+=dt;aboveT=0;if(on&&belowT>=0.35){on=false;if(el-onT-0.35>=1.0)add(1);}}
@@ -735,9 +741,9 @@ function startHum(name,cfg){
   };
   function add(d){
     if(stage>=HUM.length||calib)return;
-    count=Math.max(0,count+d);if(d>0)cue('tick');
+    count=Math.max(0,count+d);if(d>0){cue('tick');muteUntil=clock.el()+0.8;}
     if(count>=N){
-      SOUNDS.rin.play();stage++;count=0;on=false;
+      SOUNDS.rin.play();muteUntil=clock.el()+3;stage++;count=0;on=false;
       if(stage>=HUM.length){finish(HUM.map(h=>`${h.v} ${N}回`).join(' ・ '));return;}
       rest=true;restT=clock.el();
     }
