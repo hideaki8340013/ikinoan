@@ -194,7 +194,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v21',APP_DATE='2026-12-09';
+const APP_VERSION='v22',APP_DATE='2026-12-09';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true};
@@ -266,8 +266,8 @@ Object.assign(P,{
 const GROUP_ORDER=['数を数えて整える','強い呼吸','声を使う呼吸'];
 const MEDI_GROUPS=['ゲシュタルト','ハトホル 幾何学のワーク'];
 P.aware={name:'気づきのトレーニング',group:'ゲシュタルト',tag:'今ここに戻る',type:'aware',
-  def:{minutes:5,silence:20,stt:1,show:0},
-  fields:[['minutes','時間',1,30,1,'分'],['silence','黙ったら問いかけ直すまで',5,120,5,'秒'],['stt','話した言葉を文字にして保存','bool'],['show','話した言葉を画面に出す','bool']],
+  def:{minutes:5,silence:20,sens:15,minChars:2,stt:1,show:0},
+  fields:[['minutes','時間',1,30,1,'分'],['silence','黙ったら問いかけ直すまで',5,120,5,'秒'],['minChars','話したとみなす文字数(文字にするとき)',1,10,1,'字'],['sens','雑音に強くする(文字にしないとき)',6,30,1,'dB'],['stt','話した言葉を文字にして保存','bool'],['show','話した言葉を画面に出す','bool']],
   desc:'「あなたは今、何に気づいていますか」という問いかけのあと、時間が来るまで「今、私は〜に気づいています」と、思いつくまま声に出します。気づきには、からだ・感情(内部領域)、思考・想像(中間領域)、五感・接触(外部領域)の3つがあります。',
   how:['評価せず、「今、こうなっている」とそのまま言葉にします。','しばらく言葉が出ないと、もう一度問いかけが流れます。','話した言葉は文字にして、どの領域かを自動で判定し、日時とともに保存します(判定はおおよそ。記録の画面で直せます)。','画面の隅の小さな3つの円に、気づきの点が打たれていきます。','内側に向けてつらくなったら、目を開けて、見えるものや聞こえる音へ注意を移します。']};
 const PERIODS=[
@@ -419,7 +419,7 @@ function openSheet(id){
   <div class="total" id="shTotal"></div>${safety}
   <button class="fill bigbtn" id="shStart">始める</button>
   ${p.type==='pattern'?'<button class="bigbtn" id="shToMine">この設定を「自分の型」に保存</button>':''}
-  ${p.type==='aware'?'<button class="bigbtn" id="shAwareLog">これまでの気づきの記録</button>':''}`;
+  ${p.type==='aware'?'<button class="bigbtn" id="shAwareLog">これまでの気づきの記録</button><button class="bigbtn" id="shAwareDict">領域を判定する言葉(辞書)を編集</button>':''}`;
   const upd=(changed)=>{if(changed){S.params[id]=Object.assign({},vals);save();}
     let t='全体で '+fmtMin(estSec(id));
     if(p.type==='pattern')t='1回 '+(vals.in+vals.h1+vals.out+vals.h2)+'秒 ・ '+t+(id==='coh'?' ・ 1分に約'+(Math.round(600/(vals.in+vals.out))/10)+'回':'');
@@ -442,6 +442,7 @@ function openSheet(id){
     else if(p.type==='aware')startAware(p.name,vals);
   };
   const al=document.getElementById('shAwareLog');if(al)al.onclick=()=>openAwareLog();
+  const ad=document.getElementById('shAwareDict');if(ad)ad.onclick=()=>openAwareDict();
   const tm=document.getElementById('shToMine');
   if(tm)tm.onclick=()=>{const c=Object.assign({id:'c'+Date.now(),name:p.name+'(自分の型)'},{in:vals.in,h1:vals.h1,out:vals.out,h2:vals.h2,cycles:vals.cycles});
     S.custom.push(c);save();renderMine();closeSheet();showTab('mine');};
@@ -972,10 +973,11 @@ const AREA_KW={
   in:['感じ','感覚','肩','首','背中','胸','お腹','おなか','腹','呼吸','息','心臓','鼓動','重い','重た','軽い','温か','暖か','あたたか','冷え','痛','かゆ','しびれ','張って','張り','緊張','力が入','ゆるん','緩ん','楽に','疲れ','眠い','だるい','不安','安心','嬉し','うれし','悲し','寂し','怒','イライラ','いらいら','モヤモヤ','もやもや','ドキドキ','ほっと','落ち着','怖','わくわく','ワクワク'],
   mid:['考え','思っ','思い','想像','記憶','思い出','予定','明日','昨日','あとで','後で','かな','だろう','べき','したい','しよう','どうしよう','計画','気になっ','心配','判断','分析','予測','なぜ','もし','はず','つもり']
 };
+function awareDict(){return S.awareDict||AREA_KW;}
 function classifyAware(text){
   const t=text.replace(/気づいて(い)?ます|気付いて(い)?ます|今、?私は/g,'');
-  const sc={in:0,mid:0,out:0};
-  for(const a in AREA_KW)AREA_KW[a].forEach(w=>{if(t.includes(w))sc[a]++;});
+  const sc={in:0,mid:0,out:0},D=awareDict();
+  for(const a in sc)(D[a]||[]).forEach(w=>{if(w&&t.includes(w))sc[a]++;});
   const best=Object.keys(sc).sort((a,b)=>sc[b]-sc[a])[0];
   return sc[best]>0?best:'unk';
 }
@@ -1004,30 +1006,36 @@ function startAware(name,cfg){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   const items=[];const startAt=new Date();
   let mode='ask',askT=0,rec=null,recOn=false,useSTT=!!(cfg.stt&&SR),lastVoice=0,lastText='',lastTextT=0,note='';
-  let stream=null,an=null,buf=null,thr=-45,calib=[],volMode=false;
+  let stream=null,an=null,buf=null,thr=-45,calib=[],volMode=false,aboveV=0;
   const q1=new Audio('gestalt-q.mp3'),q2=new Audio('gestalt-q2.mp3'); // 最初の問いかけ/途中の声掛け(短縮版)
   let q=q1,asked=0,shrinkT=null;
   const T=cfg.minutes*60;
-  function ask(){
-    mode='ask';askT=clock.el();stopRec();
-    q=asked++?q2:q1;
-    try{q.currentTime=0;q.volume=Math.min(1,S.settings.vol+0.2);const pr=q.play();if(pr&&pr.catch)pr.catch(()=>{mode='listen';startRec();lastVoice=clock.el();});}catch(e){mode='listen';}
+  /* 最初の声掛け(q1)を最後まで流し終えるまでは、何度呼ばれても q1 を使う。流し終えた後だけ短縮版(q2) */
+  let firstHeard=false,started=false;
+  [q1,q2].forEach(a=>{a.preload='auto';try{a.load();}catch(e){}});
+  function ask(retry){
+    mode='ask';askT=clock.el();started=false;stopRec();
+    q=firstHeard?q2:q1;asked++;
+    try{q.pause();q.currentTime=0;q.volume=Math.min(1,S.settings.vol+0.2);const pr=q.play();
+      if(pr&&pr.catch)pr.catch(()=>{if(!retry)setTimeout(()=>{if(R&&!R.done&&mode==='ask')ask(true);},400);});}catch(e){}
   }
   function toListen(){if(!R||R.done||mode!=='ask')return;mode='listen';if(shrinkT==null)shrinkT=clock.el();lastVoice=clock.el();startRec();}
-  q1.onended=toListen;q1.onerror=toListen;q2.onended=toListen;q2.onerror=toListen;
+  q1.onplaying=()=>{started=true;};q2.onplaying=()=>{started=true;};
+  q1.onended=()=>{firstHeard=true;toListen();};q2.onended=toListen;
+  q1.onerror=toListen;q2.onerror=toListen;
   function startRec(){
     if(!useSTT||recOn||clock.paused)return;
     try{
       rec=new SR();rec.lang='ja-JP';rec.continuous=true;rec.interimResults=true;
       rec.onresult=e=>{
-        lastVoice=clock.el();
         for(let i=e.resultIndex;i<e.results.length;i++){
+          const tx=(e.results[i][0]&&e.results[i][0].transcript||'').replace(/\s/g,'');
+          if(tx.length>=cfg.minChars)lastVoice=clock.el();
           const r0=e.results[i];
           if(r0.isFinal){const text=r0[0].transcript.trim();if(!text)continue;
             const it={t:new Date().toISOString(),text,area:classifyAware(text)};items.push(it);lastText=text;lastTextT=clock.el();}
         }
       };
-      rec.onspeechstart=()=>{lastVoice=clock.el();};
       rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='network'||e.error==='audio-capture'){useSTT=false;note=e.error==='network'?'電波がないため、文字にせずに続けます':'文字にする機能が使えないため、時間だけで続けます';startVol();}};
       rec.onend=()=>{recOn=false;if(R&&!R.done&&mode==='listen'&&useSTT&&!clock.paused)setTimeout(startRec,250);};
       rec.start();recOn=true;
@@ -1052,12 +1060,13 @@ function startAware(name,cfg){
       if(left<=0){r.end();return;}
       // 声の大きさで話しているかを見る(文字にしないとき)
       if(an&&mode==='listen'){an.getFloatTimeDomainData(buf);let s2=0;for(let i=0;i<buf.length;i++)s2+=buf[i]*buf[i];const db=20*Math.log10(Math.sqrt(s2/buf.length)+1e-9);
-        if(calib.length<60){calib.push(db);if(calib.length===60){calib.sort((a,b)=>a-b);thr=calib[30]+15;}}else if(db>thr)lastVoice=el;}
+        if(calib.length<60){calib.push(db);if(calib.length===60){calib.sort((a,b)=>a-b);thr=calib[30]+cfg.sens;}}else if(db>thr){aboveV=(aboveV||0)+1;if(aboveV>=12)lastVoice=el;}else aboveV=0;}
       // 黙っていたら問いかけ直す
       const canHear=useSTT||an;
       if(mode==='listen'&&canHear&&el-lastVoice>=cfg.silence)ask();
       // 音声が鳴らない・終わりが来ないときの保険
-      if(mode==='ask'&&!clock.paused&&el-askT>(isFinite(q.duration)&&q.duration>0?q.duration:4)+1.5)toListen();
+      // 鳴り始めない・終わりが来ないときの保険(鳴っている間は待つ)
+      if(mode==='ask'&&!clock.paused&&(q.paused||q.ended)&&el-askT>(started?(isFinite(q.duration)&&q.duration>0?q.duration:4)+1.5:6))toListen();
       /* 3領域の絵はずっと出しておく。最初の問いかけの後は70%に縮めて左へ寄せ、右に点を打つ小さな円を出す */
       const k=shrinkT==null?0:ease(Math.min(1,(el-shrinkT)/1.2));
       let iw=W,ih=H;
@@ -1066,7 +1075,7 @@ function startAware(name,cfg){
       if(awareImg&&awareImg.complete&&awareImg.naturalWidth)ctx.drawImage(awareImg,x2,y2,w2,h2);
       if(k>0){const ax=x2+w2,avail=W-ax,zr=Math.min(avail/2/1.4,H*0.18);ctx.globalAlpha=k;drawZones(ax+avail/2,H/2,zr,items,false);ctx.globalAlpha=1;}
       if(mode==='ask'){
-        phaseEl.textContent=asked>1?'今、何に気づいていますか':'あなたは今、何に気づいていますか';phaseEl.classList.add('long');
+        phaseEl.textContent=q===q2?'今、何に気づいていますか':'あなたは今、何に気づいていますか';phaseEl.classList.add('long');
       }else{
         phaseEl.textContent='今、私は〜に気づいています';phaseEl.classList.add('long');
         if(cfg.show&&lastText&&el-lastTextT<6){ctx.fillStyle=`rgba(${INK},${0.75*(1-(el-lastTextT)/6)})`;ctx.font='18px "Zen Kaku Gothic New",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(lastText.slice(0,22),W/2,H*0.62);}
@@ -1096,18 +1105,41 @@ function fmtHM(iso){const d=new Date(iso);return `${String(d.getHours()).padStar
 function awareMarkdown(){
   return S.aware.map(s=>`## ${fmtDT(s.d)}(${s.minutes}分)\n`+s.items.map(i=>`- ${fmtHM(i.t)} [${AREA[i.area]}] ${i.text}`).join('\n')).join('\n\n');
 }
+function openAwareDict(msg){
+  const D=awareDict();
+  const box=(a,l,ex)=>`<label class="set" for="dict_${a}">${l}<span class="note" style="margin-left:6px">${ex}</span></label>
+    <textarea id="dict_${a}" rows="4" style="width:100%;font-family:var(--goth);font-size:16px;border:1px solid var(--line);border-radius:8px;background:#f2ecdf;color:var(--ink);padding:8px">${esc((D[a]||[]).join('、'))}</textarea>`;
+  sheetIn.innerHTML=`<div class="sheetTop"><button class="small" id="shClose">閉じる</button></div>
+  <h2>領域を判定する言葉</h2>
+  <p class="note">話した言葉の中にここの言葉が含まれていると、その領域と判定します。いちばん多く当てはまった領域になります。言葉は「、」で区切ります。</p>
+  ${box('in','内部(からだ・感情)','例:肩、呼吸、不安')}
+  ${box('mid','中間(思考・想像)','例:考え、明日、かな')}
+  ${box('out','外部(五感・接触)','例:見え、聞こえ、匂')}
+  <button class="fill bigbtn" id="dSave">保存する</button>
+  <button class="bigbtn" id="dRejudge">これまでの記録を、今の言葉で判定し直す</button>
+  <p class="note">判定し直しても、記録の画面で手で直した札はそのまま残します。</p>
+  <button class="shu bigbtn" id="dReset">最初の言葉に戻す</button>
+  <p class="note" id="dMsg">${msg||''}</p>`;
+  const read=()=>{const o={};['in','mid','out'].forEach(a=>{o[a]=document.getElementById('dict_'+a).value.split(/[、,，\s]+/).map(x=>x.trim()).filter(Boolean);});return o;};
+  document.getElementById('shClose').onclick=closeSheet;
+  document.getElementById('dSave').onclick=()=>{S.awareDict=read();save();openAwareDict('保存しました。次の練習から使われます');};
+  document.getElementById('dRejudge').onclick=()=>{S.awareDict=read();let n=0;S.aware.forEach(se=>se.items.forEach(it=>{if(it.fixed)return;const a=classifyAware(it.text);if(a!==it.area){it.area=a;n++;}}));save();openAwareDict(`保存して判定し直しました(変わった気づき ${n}個)`);};
+  const rs=document.getElementById('dReset');rs.onclick=()=>{if(confirmInline(rs)){delete S.awareDict;save();openAwareDict('最初の言葉に戻しました');}};
+  sheet.hidden=false;sheetIn.scrollTop=0;
+}
 function openAwareLog(){
   const cnt=a=>S.aware.reduce((n,s)=>n+s.items.filter(i=>i.area===a).length,0);
   sheetIn.innerHTML=`<div class="sheetTop"><button class="small" id="shClose">閉じる</button></div>
   <h2>気づきの記録</h2>
   <p class="note">これまで ${S.aware.length}回 ・ 内部 ${cnt('in')} ・ 中間 ${cnt('mid')} ・ 外部 ${cnt('out')} ・ 不明 ${cnt('unk')}<br>領域の札を押すと、内部 → 中間 → 外部 → 不明 の順に直せます。</p>
-  <div class="row"><button class="small" id="alCopy">すべてコピー(Markdown)</button><span id="alMsg" class="note"></span></div>
+  <div class="row"><button class="small" id="alCopy">すべてコピー(Markdown)</button><button class="small" id="alDict">判定の言葉を編集</button><span id="alMsg" class="note"></span></div>
   ${S.aware.length?S.aware.map((s,si)=>`<div class="alog"><b>${fmtDT(s.d)}</b> <span class="note">${s.minutes}分 ・ ${s.items.length}個</span>
     ${s.items.map((it,ii)=>`<div class="aitem"><time>${fmtHM(it.t)}</time><span class="chip ${it.area}" data-si="${si}" data-ii="${ii}">${AREA[it.area]}</span><span>${esc(it.text)}</span></div>`).join('')}
     <button class="small shu" data-del="${si}" style="margin-top:4px">この回を消す</button></div>`).join(''):'<p class="note">まだ記録はありません。</p>'}`;
   document.getElementById('shClose').onclick=closeSheet;
+  document.getElementById('alDict').onclick=()=>openAwareDict();
   document.getElementById('alCopy').onclick=async()=>{const m=document.getElementById('alMsg');try{await navigator.clipboard.writeText(awareMarkdown());m.textContent='コピーしました。Obsidianなどに貼り付けられます';}catch(e){m.textContent='コピーできませんでした';}};
-  sheetIn.querySelectorAll('[data-si]').forEach(c=>c.onclick=()=>{const it=S.aware[+c.dataset.si].items[+c.dataset.ii];const order=['in','mid','out','unk'];it.area=order[(order.indexOf(it.area)+1)%4];save();c.className='chip '+it.area;c.textContent=AREA[it.area];});
+  sheetIn.querySelectorAll('[data-si]').forEach(c=>c.onclick=()=>{const it=S.aware[+c.dataset.si].items[+c.dataset.ii];const order=['in','mid','out','unk'];it.area=order[(order.indexOf(it.area)+1)%4];it.fixed=1;save();c.className='chip '+it.area;c.textContent=AREA[it.area];});
   sheetIn.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(confirmInline(b)){S.aware.splice(+b.dataset.del,1);save();openAwareLog();}});
   sheet.hidden=false;sheetIn.scrollTop=0;
 }
