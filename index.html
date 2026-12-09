@@ -561,6 +561,17 @@ function drawBody(W,H,active,level,doneCount){
   });
 }
 
+function drawCount(W,H,h,n,N){
+  // ハミングの回数を大きく表示(人の絵の下)
+  const big=Math.round(Math.min(h*0.82,84)),small=Math.round(big*0.4);
+  ctx.textBaseline='alphabetic';
+  ctx.font=`700 ${big}px "Shippori Mincho",serif`;const w1=ctx.measureText(String(n)).width;
+  ctx.font=`500 ${small}px "Shippori Mincho",serif`;const w2=ctx.measureText(' / '+N).width;
+  const x0=(W-w1-w2)/2,y=H-h*0.18;
+  ctx.fillStyle=`rgba(${INK},0.92)`;ctx.textAlign='left';
+  ctx.font=`700 ${big}px "Shippori Mincho",serif`;ctx.fillText(String(n),x0,y);
+  ctx.fillStyle=`rgba(${INK},0.5)`;ctx.font=`500 ${small}px "Shippori Mincho",serif`;ctx.fillText(' / '+N,x0+w1,y);
+}
 /* ========== 1) 秒数で進む呼吸(4-7-8・ボックス・コヒーレント・自分の型) ========== */
 const PH_LABEL={in:'吸う',h1:'止める',out:'吐く',h2:'止める'};
 function startPattern(name,cfg,anim){
@@ -672,7 +683,7 @@ function todayStr(){const d=new Date();return d.getFullYear()+'-'+String(d.getMo
 const HUM=[{v:'アー',part:'お腹'},{v:'オー',part:'胸'},{v:'ンー',part:'頭の中心'}];
 function startHum(name,cfg){
   let stream=null,an=null,buf=null,mode='mic',stage=0,count=0,thr=-40,noise=[],calib=true,calibStart=0;
-  let on=false,onT=0,aboveT=0,belowT=0,lastT=0,level=0,rest=false,restT=0;
+  let on=false,onT=0,aboveT=0,belowT=0,lastT=0,level=0,rest=false,restT=0,smDb=-100;
   const N=cfg.count;
   const r={
     noPrep:true,silentStart:true,
@@ -710,9 +721,13 @@ function startHum(name,cfg){
       phaseEl.textContent='「'+HUM[stage].v+'」';
       subEl.textContent=HUM[stage].part+'に意識を向けて';
       infoEl.textContent=`${HUM[stage].v} ${count} / ${N}`;
-      drawBody(W,H,stage,mode==='mic'?(on?0.4+level*0.6:level*0.3):0.5,stage);
+      const cntH=Math.min(110,H*0.26);
+      drawBody(W,H-cntH,stage,mode==='mic'?(on?0.4+level*0.6:level*0.3):0.5,stage);
+      drawCount(W,H,cntH,count,N);
       const m=document.getElementById('humMeter');
-      if(m){m.querySelector('i').style.width=Math.max(0,Math.min(100,(db+80)/70*100))+'%';m.querySelector('em').style.left=Math.max(0,Math.min(100,(thr+80)/70*100))+'%';}
+      /* 表示用は平均化(上がるときは速め、下がるときはゆっくり)。赤い線より下は表示しない */
+      smDb+=(db-smDb)*(db>smDb?0.2:0.06);
+      if(m){m.querySelector('i').style.width=(smDb<thr?0:Math.max(0,Math.min(100,(smDb+80)/70*100)))+'%';m.querySelector('em').style.left=Math.max(0,Math.min(100,(thr+80)/70*100))+'%';}
     },
     tap(){if(mode==='tap'&&!rest&&!calib)add(1);},
     cleanup(){try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}},
@@ -730,7 +745,7 @@ function startHum(name,cfg){
   function drawExtra(){
     if(calib&&mode==='mic'){extraEl.innerHTML='';return;}
     extraEl.innerHTML=(mode==='mic'
-      ?'<div class="meter" id="humMeter"><i></i><em></em></div><p class="note" style="text-align:center;margin:2px">赤い線を声が越えている間を「声」と聞き分けます</p>'
+      ?'<div class="meter" id="humMeter"><i></i><em></em></div><p class="note" style="text-align:center;margin:2px">声が赤い線を越えたときだけ、棒が伸びます</p>'
       :'<p class="note" style="text-align:center">マイクが使えないため、1回ごとに画面をタップして数えます</p>')
       +'<div class="row" style="justify-content:center"><button class="small" id="humMinus">−1</button><button class="small" id="humPlus">+1</button></div>';
     document.getElementById('humPlus').onclick=()=>add(1);
