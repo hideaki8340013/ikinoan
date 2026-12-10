@@ -102,6 +102,12 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 .chip.in{background:#c9cf9a;border-color:#8f9a4a}.chip.mid{background:#f0c99c;border-color:#c98a45}.chip.out{background:#c3d3b3;border-color:#73915a}
 .alog{border-bottom:1px dashed var(--line);padding:8px 0}
 .aitem{display:flex;align-items:flex-start;gap:4px;padding:5px 0;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chips button{min-height:44px;min-width:56px;padding:4px 10px;font-size:15px}
+.chips button.on{background:var(--ink);color:var(--bg)}
+#darkCover{position:absolute;inset:0;background:#0d0c0a;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#5d564b;font-size:14px;gap:10px}
+#darkCover[hidden]{display:none}
+#darkCover b{font-family:var(--mincho);font-size:30px;color:#4a443b;font-weight:500}
 .aitem time{font-size:12px;color:var(--sub);min-width:40px;padding-top:6px}
 </style>
 </head>
@@ -199,6 +205,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
   <div class="phase" id="phase"></div>
   <div class="sub" id="sub"></div>
   <div id="extra"></div>
+  <div id="darkCover" hidden><b id="darkTime"></b><span>画面をタップすると戻ります</span></div>
   <div class="runbtns">
     <button id="btnPause">一時停止</button>
     <button id="btnStop" class="fill">終わる</button>
@@ -208,7 +215,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v28',APP_DATE='2026-12-10';
+const APP_VERSION='v30',APP_DATE='2026-12-10';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true};
@@ -218,6 +225,7 @@ S.settings=Object.assign({},DEF_SET,S.settings||{});
 S.params=S.params||{};
 S.whHist=S.whHist||[];
 S.aware=S.aware||[];
+S.medPresets=S.medPresets||[];S.medLog=S.medLog||[];
 if((S.v||1)<2){if(S.params.p478&&S.params.p478.cycles===4)S.params.p478.cycles=8;delete S.params.suso;S.v=2;}
 if(S.v<4){delete S.params.wh;S.v=4;}
 if(S.v<5){delete S.params.geoRing;S.v=5;}
@@ -382,7 +390,7 @@ function renderRec(){
   document.getElementById('recList').innerHTML=per.rec.map(id=>practiceCard(id)).join('');
 }
 function renderList(){
-  document.getElementById('mediList').innerHTML=MEDI_GROUPS.length?groupsHTML(MEDI_GROUPS):'<h2>瞑想</h2><p class="note">瞑想のワークは、これから入れていきます。</p>';
+  document.getElementById('mediList').innerHTML=mediHTML();
   document.getElementById('geoList').innerHTML=groupsHTML(['幾何学のワーク']);
   document.getElementById('awareList').innerHTML=groupsHTML(['気づきのワーク']);
   document.getElementById('allList').innerHTML=groupsHTML(GROUP_ORDER);
@@ -530,7 +538,7 @@ function openRun(name,runner){
   document.getElementById('btnPause').textContent='一時停止';
   document.getElementById('btnPause').disabled=false;
   document.getElementById('btnStop').textContent='終わる';
-  clock.start(-3);keepAwake(true);
+  clock.start(-(runner.prep??3));keepAwake(true);
   cancelAnimationFrame(raf);
   const loop=()=>{if(!R)return;const W=cv.clientWidth,H=cv.clientHeight;ctx.clearRect(0,0,W,H);
     const el=clock.el();
@@ -552,6 +560,7 @@ function finish(resultHTML){
   R.finalDraw=(W,H)=>drawEnso(W,H,1,0.5);
 }
 function closeRun(){
+  try{document.getElementById('darkCover').hidden=true;}catch(e){}
   if(R&&!R.done){R.cleanup&&R.cleanup();}
   R=null;cancelAnimationFrame(raf);runEl.hidden=true;keepAwake(false);
   try{navigator.vibrate&&navigator.vibrate(0)}catch(e){}
@@ -1176,6 +1185,126 @@ function openAwareLog(){
   sheetIn.querySelectorAll('[data-si]').forEach(c=>c.onclick=()=>{const it=S.aware[+c.dataset.si].items[+c.dataset.ii];const order=['in','mid','out','unk'];it.area=order[(order.indexOf(it.area)+1)%4];it.fixed=1;save();c.className='chip '+it.area;c.textContent=AREA[it.area];});
   sheetIn.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(confirmInline(b)){S.aware.splice(+b.dataset.del,1);save();openAwareLog();}});
   sheet.hidden=false;sheetIn.scrollTop=0;
+}
+
+/* ========== 7) 瞑想タイマー ========== */
+const MED_DEF={min:10,prep:10,intv:0,intvSound:'rin',breath:0,bin:4,bh1:0,bout:6,bh2:0,dark:0,digital:1};
+const MED_PRESET_MIN=[1,3,5,10,15,30,0]; // 0=無制限
+function medDesc(c){
+  const t=c.min?c.min+'分':'無制限';
+  const iv=c.intv?`${c.intv}分ごとに鐘`:'途中の鐘なし';
+  const br=c.breath?`呼吸の声 ${c.bin}-${c.bh1?c.bh1+'-':''}${c.bout}${c.bh2?'-'+c.bh2:''}`:'';
+  return [t,iv,br,c.dark?'画面を暗く':'',c.digital?'':'数字なし'].filter(Boolean).join(' ・ ');
+}
+function medStats(){
+  const today=todayStr();let sec=0;S.medLog.forEach(l=>{if(l.d.slice(0,10)===today)sec+=l.sec;});
+  // 連続日数(今日か昨日から数える)
+  const days=new Set(S.medLog.map(l=>l.d.slice(0,10)));let n=0;const d=new Date();
+  if(!days.has(todayStr()))d.setDate(d.getDate()-1);
+  for(;;){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(days.has(k)){n++;d.setDate(d.getDate()-1);}else break;}
+  return {today:sec,streak:n,total:S.medLog.length};
+}
+function mediHTML(){
+  const st=medStats();
+  let h=`<h2>タイマー瞑想</h2>
+  <div class="card"><h3>タイマー瞑想</h3><div class="meta">時間・途中の鐘・呼吸の声を選んで座る</div>
+  <p>今日 ${Math.round(st.today/60)}分 ・ 続けて ${st.streak}日</p><button class="fill" data-med="new">開く</button></div>`;
+  if(S.medPresets.length){
+    h+='<h2>自分の瞑想 <small>保存した設定</small></h2>'+S.medPresets.map(m=>`<div class="card"><h3>${esc(m.name)}</h3><div class="meta">${medDesc(m.cfg)}</div>
+    <div class="row" style="margin-top:8px"><button class="fill" data-medgo="${m.id}">始める</button><button data-med="${m.id}">直す</button></div></div>`).join('');
+  }
+  return h;
+}
+document.addEventListener('click',e=>{
+  const m=e.target.closest('[data-med]');if(m){openMedSheet(m.dataset.med==='new'?null:m.dataset.med);return;}
+  const g=e.target.closest('[data-medgo]');if(g){const pr=S.medPresets.find(x=>x.id===g.dataset.medgo);if(pr){audio();startMed(pr.name,Object.assign({},MED_DEF,pr.cfg));}}
+});
+function openMedSheet(pid){
+  const pr=pid?S.medPresets.find(x=>x.id===pid):null;
+  const c=Object.assign({},MED_DEF,pr?pr.cfg:(S.params.med||{}));
+  const opt=(arr,v)=>arr.map(([k,l])=>`<option value="${k}" ${String(k)===String(v)?'selected':''}>${l}</option>`).join('');
+  sheetIn.innerHTML=`<div class="sheetTop"><button class="small" id="shClose">閉じる</button></div>
+  <h2>${pr?esc(pr.name):'タイマー瞑想'}</h2>
+  <p class="note">時間を選んで座ります。始まりと終わりには、設定の「始まりと終わりの音」が鳴ります。</p>
+  <label class="set">時間</label>
+  <div class="chips" id="mChips">${MED_PRESET_MIN.map(m=>`<button data-min="${m}">${m?m+'分':'無制限'}</button>`).join('')}</div>
+  <div class="field"><span>自分で決める</span><span class="step"><button type="button" data-st="min" data-d="-1">−</button><output id="f_min"></output><button type="button" data-st="min" data-d="1">+</button><span style="width:20px;font-size:14px">分</span></span></div>
+  <div class="field"><span>座るまでの準備</span><span class="step"><button type="button" data-st="prep" data-d="-1">−</button><output id="f_prep">${c.prep}</output><button type="button" data-st="prep" data-d="1">+</button><span style="width:20px;font-size:14px">秒</span></span></div>
+  <details open><summary>途中の鐘(区切りの音)</summary>
+    <label class="set" for="mIntv">鳴らす間隔</label><select id="mIntv">${opt([[0,'鳴らさない'],[1,'1分ごと'],[2,'2分ごと'],[3,'3分ごと'],[5,'5分ごと'],[10,'10分ごと'],[15,'15分ごと']],c.intv)}</select>
+    <label class="set" for="mSnd">鐘の音</label><div class="row"><select id="mSnd" style="flex:1">${opt(Object.keys(SOUNDS).filter(k=>k!=='none').map(k=>[k,SOUNDS[k].name]),c.intvSound)}</select><button class="small" id="mTry">試す</button></div>
+  </details>
+  <details ${c.breath?'open':''}><summary>呼吸の声の案内</summary>
+    <div class="field"><span>声で呼吸を案内する</span><input type="checkbox" id="mBreath" ${c.breath?'checked':''} style="width:26px;height:26px;accent-color:var(--ink)"></div>
+    ${[['bin','吸う',2,20],['bh1','止める(0でなし)',0,30],['bout','吐く',2,30],['bh2','吐いて止める(0でなし)',0,30]].map(([k,l])=>`<div class="field"><span>${l}</span><span class="step"><button type="button" data-st="${k}" data-d="-1">−</button><output id="f_${k}">${c[k]}</output><button type="button" data-st="${k}" data-d="1">+</button><span style="width:20px;font-size:14px">秒</span></span></div>`).join('')}
+    <p class="note" id="mBr"></p>
+  </details>
+  <div class="field"><span>残り時間を数字で出す<br><small class="note" style="margin:0">切ると、円の進み方だけで時間を表します</small></span><input type="checkbox" id="mDigital" ${c.digital?'checked':''} style="width:26px;height:26px;accent-color:var(--ink)"></div>
+  <div class="field"><span>目を閉じる用に画面を暗くする<br><small class="note" style="margin:0">タップで明るさが戻ります</small></span><input type="checkbox" id="mDark" ${c.dark?'checked':''} style="width:26px;height:26px;accent-color:var(--ink)"></div>
+  <button class="fill bigbtn" id="mStart">始める</button>
+  <label class="set" for="mName">この設定を保存する名前</label>
+  <input type="text" id="mName" value="${pr?esc(pr.name):''}" placeholder="例:朝の10分">
+  <button class="bigbtn" id="mSave">${pr?'この設定に上書き保存':'「自分の瞑想」に保存'}</button>
+  ${pr?'<button class="shu bigbtn" id="mDel">この設定を消す</button>':''}`;
+  const lim={min:[1,180,1],prep:[0,60,5],bin:[2,20,0.5],bh1:[0,30,0.5],bout:[2,30,0.5],bh2:[0,30,0.5]};
+  const show=()=>{
+    document.getElementById('f_min').textContent=c.min||'—';
+    sheetIn.querySelectorAll('#mChips button').forEach(b=>b.classList.toggle('on',Number(b.dataset.min)===c.min));
+    document.getElementById('mBr').textContent=`1回 ${c.bin+c.bh1+c.bout+c.bh2}秒(1分に約${Math.round(600/(c.bin+c.bh1+c.bout+c.bh2))/10}回)`;
+  };
+  sheetIn.querySelectorAll('#mChips button').forEach(b=>b.onclick=()=>{c.min=Number(b.dataset.min);show();});
+  sheetIn.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const k=b.dataset.st,[mn,mx,st]=lim[k];
+    let v=(k==='min'&&!c.min?10:c[k])+st*Number(b.dataset.d);v=Math.round(Math.min(mx,Math.max(mn,v))*100)/100;c[k]=v;
+    const o=document.getElementById('f_'+k);if(o&&k!=='min')o.textContent=v;show();});
+  ['bin','bh1','bout','bh2'].forEach(k=>document.getElementById('f_'+k).textContent=c[k]);
+  const read=()=>{c.intv=Number(document.getElementById('mIntv').value);c.intvSound=document.getElementById('mSnd').value;
+    c.breath=document.getElementById('mBreath').checked?1:0;c.dark=document.getElementById('mDark').checked?1:0;c.digital=document.getElementById('mDigital').checked?1:0;return Object.assign({},c);};
+  document.getElementById('mTry').onclick=()=>{audio();(SOUNDS[document.getElementById('mSnd').value]||SOUNDS.rin).play();};
+  document.getElementById('shClose').onclick=closeSheet;
+  document.getElementById('mStart').onclick=()=>{const cfg=read();if(!pr){S.params.med=cfg;save();}closeSheet();audio();startMed(pr?pr.name:'タイマー瞑想',cfg);};
+  document.getElementById('mSave').onclick=()=>{const cfg=read();const nm=document.getElementById('mName').value.trim()||(cfg.min?cfg.min+'分の瞑想':'無制限の瞑想');
+    if(pr){pr.name=nm;pr.cfg=cfg;}else S.medPresets.push({id:'m'+Date.now(),name:nm,cfg});save();renderList();closeSheet();};
+  const dl=document.getElementById('mDel');if(dl)dl.onclick=()=>{if(confirmInline(dl)){S.medPresets=S.medPresets.filter(x=>x.id!==pr.id);save();renderList();closeSheet();}};
+  sheet.hidden=false;sheetIn.scrollTop=0;show();
+}
+function sayVoiceAlways(kind){const o=S.settings.voice;S.settings.voice=true;const r=sayVoice(kind);S.settings.voice=o;return r;}
+function startMed(name,cfg){
+  const T=cfg.min*60,dark=document.getElementById('darkCover');
+  const ph=[['in',cfg.bin],['h1',cfg.bh1],['out',cfg.bout],['h2',cfg.bh2]].filter(x=>x[1]>0),L=ph.reduce((a,b)=>a+b[1],0);
+  let lastBell=0,lastPh='',darkT=null,logged=false;
+  const r={
+    prep:cfg.prep,
+    onStart(){if(cfg.dark)darkT=clock.el()+3;},
+    tap(){dark.hidden=!dark.hidden;darkT=null;},
+    tick(el,W,H){
+      if(T&&el>=T){r.end();return;}
+      if(darkT!=null&&el>=darkT){dark.hidden=false;darkT=null;}
+      // 途中の鐘
+      if(cfg.intv){const k=Math.floor(el/(cfg.intv*60));if(k>lastBell){lastBell=k;if(!T||el<T-2)(SOUNDS[cfg.intvSound]||SOUNDS.rin).play();}}
+      const left=T?T-el:0,tm0=T?mmss(left):mmss(el),tm=cfg.digital?tm0:'';
+      document.getElementById('darkTime').textContent=tm;
+      // 時間の進み方を表す円(呼吸の声のあり・なし共通)
+      const prog=T?el/T:((el/600)%1);
+      // 呼吸の声
+      if(cfg.breath&&L>0){let w=el%L,i=0;while(i<ph.length-1&&w>=ph[i][1]){w-=ph[i][1];i++;}
+        const key=Math.floor(el/L)+'-'+i;if(key!==lastPh){lastPh=key;sayVoiceAlways(ph[i][0]);}
+        const k=ph[i][0],p=w/ph[i][1];const sc=k==='in'?0.45+0.55*ease(p):k==='h1'?1:k==='out'?1-0.55*ease(p):0.45;
+        drawEnso(W,H,prog,0.45);
+        const cx=W/2,cy=H/2;ctx.save();ctx.translate(cx,cy);ctx.scale(0.74,0.74);ctx.translate(-cx,-cy);drawCircle(W,H,sc,0.5,tm);ctx.restore();
+        phaseEl.textContent=PH_LABEL[k];
+      }else{
+        drawEnso(W,H,prog,0.45,tm);phaseEl.textContent='静かに座る';
+      }
+      subEl.textContent=cfg.digital?(T?'残り '+tm:'経過 '+tm+'(無制限)'):(T?'':'(無制限)');
+      infoEl.textContent=cfg.intv?`${cfg.intv}分ごとに鐘`:'';
+    },
+    logIt(){if(logged)return;logged=true;const sec=Math.max(0,Math.round(Math.min(clock.el(),T||1e9)));if(sec>=30){S.medLog.push({d:todayStr(),sec});S.medLog=S.medLog.slice(-1000);save();}return sec;},
+    result(sec){const st=medStats();return `${fmtMin(sec)} 座りました<br><span class="hist">今日の合計 ${Math.round(st.today/60)}分 ・ 続けて ${st.streak}日</span>`;},
+    end(){dark.hidden=true;const sec=r.logIt();finish(r.result(sec));renderList();},
+    cleanup(){dark.hidden=true;},
+    summary(){dark.hidden=true;const sec=r.logIt();setTimeout(renderList,0);return r.result(sec);}
+  };
+  openRun(name,r);
 }
 
 /* ========== 設定画面 ========== */
