@@ -215,7 +215,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v39',APP_DATE='2026-12-10';
+const APP_VERSION='v40',APP_DATE='2026-12-10';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true};
@@ -1397,15 +1397,30 @@ function startGM(sc,cfg){
   let i=-1,mode='wait',until=0.5,aud=null,pre=null,missing=0,lastB=-1,darkT=null,logged=false,fadeEnd=0;
   const vol=()=>Math.min(1,S.settings.vol+0.2);
   const lineDone=(k,extra)=>{if(k!==i||mode!=='voice')return;mode='wait';until=clock.el()+(extra||0)+L[k].p;};
+  /* 声は鐘やバイノーラルと同じ音の仕組み(Web Audio)で鳴らす。
+     1行ごとに再生器を開け閉めすると、スマホで「ぶちっ」と鳴ることがあるため。 */
+  const bufCache={};
+  const loadBuf=k=>{const url=(sc.dir||GM_DIR)+L[k].f+'.mp3';
+    if(!bufCache[url])bufCache[url]=fetch(url).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();})
+      .then(ab=>new Promise((ok,ng)=>{const ac=audio();if(!ac)return ng();const pr=ac.decodeAudioData(ab,ok,ng);if(pr&&pr.then)pr.then(ok,ng);}));
+    return bufCache[url];};
+  function voice(buf,k){ // 一時停止・再開できる声の再生
+    const ac=audio(),g=ac.createGain();g.gain.value=0;g.connect(ac.destination);
+    const o={k,buf,g,src:null,off:0,t0:0,done:false,_failed:false};
+    o.start=()=>{const src=ac.createBufferSource();src.buffer=buf;src.connect(g);const t=ac.currentTime;
+      g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol(),t+0.02);
+      src.onended=()=>{if(o.src===src&&!o.paused){o.done=true;lineDone(k);}};src.start(t,o.off);o.src=src;o.t0=t-o.off;o.paused=false;};
+    o.pause=()=>{if(!o.src||o.done)return;const t=ac.currentTime;o.off=Math.min(buf.duration,t-o.t0);o.paused=true;
+      g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+0.03);const s0=o.src;setTimeout(()=>{try{s0.stop();}catch(e){}},50);};
+    o.stop=()=>{o.pause();o.done=true;};
+    return o;}
   function play(k){
     const x=L[k];mode='voice';
     if(cfg.text){phaseEl.textContent=x.t;phaseEl.classList.add('long');}
-    let a;if(pre&&pre._k===k)a=pre;else{a=new Audio((sc.dir||GM_DIR)+x.f+'.mp3');}
-    aud=a;a._k=k;a.volume=vol();
-    const fail=()=>{if(a._failed)return;a._failed=true;missing++;lineDone(k,x.t.length/4);};
-    a.onended=()=>lineDone(k);a.onerror=fail;
-    try{const pr=a.play();if(pr&&pr.catch)pr.catch(fail);}catch(e){fail();}
-    if(k+1<L.length){pre=new Audio((sc.dir||GM_DIR)+L[k+1].f+'.mp3');pre._k=k+1;pre.preload='auto';try{pre.load();}catch(e){}}
+    aud=null;
+    loadBuf(k).then(buf=>{if(k!==i||mode!=='voice')return;aud=voice(buf,k);if(!clock.paused)aud.start();else aud.paused=true;})
+      .catch(()=>{missing++;lineDone(k,x.t.length/4);});
+    if(k+1<L.length)loadBuf(k+1).catch(()=>{});
   }
   const r={
     prep:5,silentStart:!!sc.sleep,quietEnd:!!sc.sleep,
@@ -1429,12 +1444,12 @@ function startGM(sc,cfg){
       document.getElementById('darkTime').textContent='';
     },
     onPause(){if(aud&&mode==='voice')try{aud.pause();}catch(e){}BIN.level(0,0.5);},
-    onResume(){if(aud&&mode==='voice'&&!aud._failed){const p=aud.play();if(p&&p.catch)p.catch(()=>{});}BIN.level(1,1);},
+    onResume(){if(aud&&mode==='voice'&&!aud.done)try{aud.start();}catch(e){}BIN.level(1,1);},
     logIt(){if(logged)return 0;logged=true;const sec=Math.max(0,Math.round(clock.el()));if(sec>=30){S.medLog.push({d:todayStr(),sec});S.medLog=S.medLog.slice(-1000);save();}return sec;},
     result(sec){const st=medStats();return `${esc(sc.title)} ${fmtMin(sec)}<br><span class="hist">今日の合計 ${Math.round(st.today/60)}分 ・ 続けて ${st.streak}日</span>`;},
     end(){dark.hidden=true;BIN.stop();const sec=r.logIt();finish(r.result(sec));renderList();},
-    cleanup(){dark.hidden=true;try{aud&&aud.pause();}catch(e){}BIN.stop(true);},
-    summary(){dark.hidden=true;try{aud&&aud.pause();}catch(e){}BIN.stop();const sec=r.logIt();setTimeout(renderList,0);return r.result(sec);}
+    cleanup(){dark.hidden=true;try{aud&&aud.stop();}catch(e){}BIN.stop(true);},
+    summary(){dark.hidden=true;try{aud&&aud.stop();}catch(e){}BIN.stop();const sec=r.logIt();setTimeout(renderList,0);return r.result(sec);}
   };
   openRun(sc.title,r);
 }
