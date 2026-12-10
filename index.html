@@ -215,7 +215,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v30',APP_DATE='2026-12-10';
+const APP_VERSION='v31',APP_DATE='2026-12-10';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true};
@@ -1188,12 +1188,12 @@ function openAwareLog(){
 }
 
 /* ========== 7) 瞑想タイマー ========== */
-const MED_DEF={min:10,prep:10,intv:0,intvSound:'rin',breath:0,bin:4,bh1:0,bout:6,bh2:0,dark:0,digital:1};
+const MED_DEF={min:10,prep:10,intv:0,intvSound:'rin',breath:0,bDur:0,bin:4,bh1:0,bout:6,bh2:0,dark:0,digital:1};
 const MED_PRESET_MIN=[1,3,5,10,15,30,0]; // 0=無制限
 function medDesc(c){
   const t=c.min?c.min+'分':'無制限';
   const iv=c.intv?`${c.intv}分ごとに鐘`:'途中の鐘なし';
-  const br=c.breath?`呼吸の声 ${c.bin}-${c.bh1?c.bh1+'-':''}${c.bout}${c.bh2?'-'+c.bh2:''}`:'';
+  const br=c.breath?`呼吸の声 ${c.bin}-${c.bh1?c.bh1+'-':''}${c.bout}${c.bh2?'-'+c.bh2:''}`+(c.bDur?`(最初の${c.bDur}分)`:''):'';
   return [t,iv,br,c.dark?'画面を暗く':'',c.digital?'':'数字なし'].filter(Boolean).join(' ・ ');
 }
 function medStats(){
@@ -1236,6 +1236,7 @@ function openMedSheet(pid){
   </details>
   <details ${c.breath?'open':''}><summary>呼吸の声の案内</summary>
     <div class="field"><span>声で呼吸を案内する</span><input type="checkbox" id="mBreath" ${c.breath?'checked':''} style="width:26px;height:26px;accent-color:var(--ink)"></div>
+    <div class="field"><span>声で案内する時間<br><small class="note" style="margin:0">0にすると最後まで</small></span><span class="step"><button type="button" data-st="bDur" data-d="-1">−</button><output id="f_bDur"></output><button type="button" data-st="bDur" data-d="1">+</button><span style="width:20px;font-size:14px">分</span></span></div>
     ${[['bin','吸う',2,20],['bh1','止める(0でなし)',0,30],['bout','吐く',2,30],['bh2','吐いて止める(0でなし)',0,30]].map(([k,l])=>`<div class="field"><span>${l}</span><span class="step"><button type="button" data-st="${k}" data-d="-1">−</button><output id="f_${k}">${c[k]}</output><button type="button" data-st="${k}" data-d="1">+</button><span style="width:20px;font-size:14px">秒</span></span></div>`).join('')}
     <p class="note" id="mBr"></p>
   </details>
@@ -1246,11 +1247,12 @@ function openMedSheet(pid){
   <input type="text" id="mName" value="${pr?esc(pr.name):''}" placeholder="例:朝の10分">
   <button class="bigbtn" id="mSave">${pr?'この設定に上書き保存':'「自分の瞑想」に保存'}</button>
   ${pr?'<button class="shu bigbtn" id="mDel">この設定を消す</button>':''}`;
-  const lim={min:[1,180,1],prep:[0,60,5],bin:[2,20,0.5],bh1:[0,30,0.5],bout:[2,30,0.5],bh2:[0,30,0.5]};
+  const lim={min:[1,180,1],prep:[0,60,5],bDur:[0,180,1],bin:[2,20,0.5],bh1:[0,30,0.5],bout:[2,30,0.5],bh2:[0,30,0.5]};
   const show=()=>{
     document.getElementById('f_min').textContent=c.min||'—';
+    document.getElementById('f_bDur').textContent=c.bDur?c.bDur:'最後まで';
     sheetIn.querySelectorAll('#mChips button').forEach(b=>b.classList.toggle('on',Number(b.dataset.min)===c.min));
-    document.getElementById('mBr').textContent=`1回 ${c.bin+c.bh1+c.bout+c.bh2}秒(1分に約${Math.round(600/(c.bin+c.bh1+c.bout+c.bh2))/10}回)`;
+    document.getElementById('mBr').textContent=`1回 ${c.bin+c.bh1+c.bout+c.bh2}秒(1分に約${Math.round(600/(c.bin+c.bh1+c.bout+c.bh2))/10}回)`+(c.bDur&&c.min&&c.bDur>=c.min?'。案内の時間が瞑想の時間より長いので、最後まで案内します':'');
   };
   sheetIn.querySelectorAll('#mChips button').forEach(b=>b.onclick=()=>{c.min=Number(b.dataset.min);show();});
   sheetIn.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>{const k=b.dataset.st,[mn,mx,st]=lim[k];
@@ -1286,7 +1288,8 @@ function startMed(name,cfg){
       // 時間の進み方を表す円(呼吸の声のあり・なし共通)
       const prog=T?el/T:((el/600)%1);
       // 呼吸の声
-      if(cfg.breath&&L>0){let w=el%L,i=0;while(i<ph.length-1&&w>=ph[i][1]){w-=ph[i][1];i++;}
+      const guideOn=cfg.breath&&L>0&&(!cfg.bDur||el<cfg.bDur*60);
+      if(guideOn){let w=el%L,i=0;while(i<ph.length-1&&w>=ph[i][1]){w-=ph[i][1];i++;}
         const key=Math.floor(el/L)+'-'+i;if(key!==lastPh){lastPh=key;sayVoiceAlways(ph[i][0]);}
         const k=ph[i][0],p=w/ph[i][1];const sc=k==='in'?0.45+0.55*ease(p):k==='h1'?1:k==='out'?1-0.55*ease(p):0.45;
         drawEnso(W,H,prog,0.45);
