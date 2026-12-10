@@ -215,7 +215,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v36',APP_DATE='2026-12-10';
+const APP_VERSION='v37',APP_DATE='2026-12-10';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true};
@@ -262,7 +262,7 @@ const P={
     def:{rounds:2,breaths:30,inT:3,outT:3,recover:20,natural:60},
     fields:[['breaths','深い呼吸',5,60,1,'回'],['inT','吸う',1,10,0.5,'秒'],['outT','吐く',1,10,0.5,'秒'],['recover','回復の息止め(吸う+止める)',10,40,1,'秒'],['natural','自然な呼吸',10,180,5,'秒'],['rounds','くり返す',1,6,1,'回']],
     desc:'深い呼吸を30回 → 吐き切って止める → 肛門を締めて大きく息を吸って止める → 自然な呼吸に戻す。これを何回かくり返します。全身に生命力・活力がみなぎります。',
-    how:['深く吸って、力を抜いて吐く。吐き切らなくてよいです。','30回の後、吐いて息を止めます。苦しくなったら画面の大きなボタンをタップ。','肛門を締めながら大きく吸い、そのまま止めます(回復の息止め)。','吐いて「自然な呼吸に戻してください」と出たら、楽な呼吸で休みます(初期値60秒)。','息を止めていられた時間は記録に残ります。']},
+    how:['深く吸って、力を抜いて吐く。吐き切らなくてよいです。','30回の後、吐いて息を止めます。苦しくなったら画面の大きなボタンをタップ。','肛門を締めながら大きく吸い、そのまま止めます(回復の息止め)。','吐いて「自然な呼吸に戻して、しばらく目を閉じて瞑想状態を味わってください。」と出たら、楽な呼吸で休みます(初期値60秒)。','息を止めていられた時間は記録に残ります。']},
   hum:{name:'ハミング瞑想(アー・オー・ンー)',group:'声を使う呼吸',tag:'夕方・体に響かせる',type:'hum',
     def:{count:15,sens:15},
     fields:[['count','それぞれの回数',3,30,1,'回'],['sens','声を聞き分ける強さ',6,30,1,'dB']],
@@ -307,7 +307,7 @@ const DESC_F={
   coh:{desc:v=>`1分に約${Math.round(600/(v.in+v.h1+v.out+v.h2))/10}回の、ゆっくり均等な呼吸。止めずに、吸う長さと吐く長さを同じにします。`,
        how:v=>['鼻から静かに吸って、鼻から静かに吐きます。','頑張って深く吸うより、なめらかさを大事に。',`${v.cycles}回で${fmtMin(patternSec(v))}です。`]},
   wh:{desc:v=>`深い呼吸を${v.breaths}回 → 吐き切って止める → 肛門を締めて大きく息を吸って止める → 自然な呼吸に戻す。これを${v.rounds}回くり返します。全身に生命力・活力がみなぎります。`,
-      how:v=>[`${v.inT}秒かけて深く吸い、${v.outT}秒かけて力を抜いて吐く。吐き切らなくてよいです。`,`${v.breaths}回の後、吐いて息を止めます。苦しくなったら画面の大きなボタンをタップ。`,`肛門を締めながら大きく吸い、そのまま止めます(回復の息止め、合わせて${v.recover}秒)。`,`吐いて「自然な呼吸に戻してください」と出たら、楽な呼吸で${v.natural}秒休みます。`,'息を止めていられた時間は記録に残ります。']},
+      how:v=>[`${v.inT}秒かけて深く吸い、${v.outT}秒かけて力を抜いて吐く。吐き切らなくてよいです。`,`${v.breaths}回の後、吐いて息を止めます。苦しくなったら画面の大きなボタンをタップ。`,`肛門を締めながら大きく吸い、そのまま止めます(回復の息止め、合わせて${v.recover}秒)。`,`吐いて「自然な呼吸に戻して、しばらく目を閉じて瞑想状態を味わってください。」と出たら、楽な呼吸で${v.natural}秒休みます。`,'息を止めていられた時間は記録に残ります。']},
   hum:{desc:v=>`お腹に意識を向けて「アー」、胸に意識を向けて「オー」、頭の中心に意識を向けて「ンー」。それぞれ${v.count}回、息を長く吐きながら声を響かせます。`},
   geoRing:{desc:v=>`視点を後頭部の側に置き、頭のまわりを回る光の点を思い描きます。1つの傾きで${v.per}周(1周${v.period}秒、合わせて約${v.per*v.period}秒)回したら、輪を45度傾けます。傾きが8段階で1回転して元の水平に戻ったところで1セットです(${v.sets}セット)。`}
 };
@@ -757,7 +757,7 @@ function startWimHof(name,cfg){
         drawCircle(W,H,1,1,String(Math.ceil(cfg.recover-IN_T-t)));
         if(t>=cfg.recover-IN_T){go('release',el);cue('out');}
       }else if(st==='release'){
-        phaseEl.textContent='自然な呼吸に戻してください';phaseEl.classList.add('long');subEl.textContent=(round<cfg.rounds?'次のラウンドまで残り時間 ':'残り時間 ')+Math.max(0,Math.ceil(cfg.natural-t))+'秒';
+        phaseEl.innerHTML='自然な呼吸に戻して、<br>しばらく目を閉じて<br>瞑想状態を味わってください。';phaseEl.classList.add('long');subEl.textContent=(round<cfg.rounds?'次のラウンドまで残り時間 ':'残り時間 ')+Math.max(0,Math.ceil(cfg.natural-t))+'秒';
         drawCircle(W,H,1-0.55*ease(t/3),t<3?1:0.6,String(Math.max(0,Math.ceil(cfg.natural-t))));
         if(t>=cfg.natural){phaseEl.classList.remove('long');
           if(round>=cfg.rounds){r.done2();return;}
