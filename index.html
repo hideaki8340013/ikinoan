@@ -215,7 +215,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v34',APP_DATE='2026-12-10';
+const APP_VERSION='v35',APP_DATE='2026-12-10';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true};
@@ -237,6 +237,7 @@ if(!Array.isArray(S.custom)){
   ];
 }
 function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
+try{const w=S.params&&S.params.wh;if(w&&w.pace!=null&&w.inT==null){w.inT=w.outT=Math.max(1,Math.round(w.pace)/2);delete w.pace;}}catch(e){}
 
 /* ========== 呼吸法の定義 ========== */
 const PATTERN_FIELDS=[
@@ -258,8 +259,8 @@ const P={
     desc:'1分に約5.5回の、ゆっくり均等な呼吸。止めずに、吸う長さと吐く長さを同じにします。',
     how:['鼻から静かに吸って、鼻から静かに吐きます。','頑張って深く吸うより、なめらかさを大事に。','27回で約5分です。']},
   wh:{name:'ヴィム・ホフ法(応用型)',group:'強い呼吸',tag:'朝・目を覚ます',type:'wimhof',
-    def:{rounds:2,breaths:30,pace:5,recover:20,natural:60},
-    fields:[['breaths','深い呼吸',10,50,5,'回'],['pace','1呼吸の長さ',2,8,0.5,'秒'],['recover','回復の息止め(吸う+止める)',10,40,1,'秒'],['natural','自然な呼吸',10,180,5,'秒'],['rounds','くり返す',1,6,1,'回']],
+    def:{rounds:2,breaths:30,inT:4,outT:4,recover:20,natural:60},
+    fields:[['breaths','深い呼吸',5,60,1,'回'],['inT','吸う',1,10,0.5,'秒'],['outT','吐く',1,10,0.5,'秒'],['recover','回復の息止め(吸う+止める)',10,40,1,'秒'],['natural','自然な呼吸',10,180,5,'秒'],['rounds','くり返す',1,6,1,'回']],
     desc:'深い呼吸を30回 → 吐き切って止める → 肛門を締めて大きく息を吸って止める → 自然な呼吸に戻す。これを何回かくり返します。全身に生命力・活力がみなぎります。',
     how:['深く吸って、力を抜いて吐く。吐き切らなくてよいです。','30回の後、吐いて息を止めます。苦しくなったら画面の大きなボタンをタップ。','肛門を締めながら大きく吸い、そのまま止めます(回復の息止め)。','吐いて「自然な呼吸に戻してください」と出たら、楽な呼吸で休みます(初期値60秒)。','息を止めていられた時間は記録に残ります。']},
   hum:{name:'ハミング瞑想(アー・オー・ンー)',group:'声を使う呼吸',tag:'夕方・体に響かせる',type:'hum',
@@ -300,13 +301,24 @@ const PERIODS=[
 ];
 function getPeriod(){const h=new Date().getHours();const hh=h<5?h+24:h;return PERIODS.find(p=>hh>=p.from&&hh<p.to)||PERIODS[3];}
 function paramsOf(id){return Object.assign({},P[id].def,S.params[id]||{});}
+/* 説明文:設定の数字に合わせて変わる部分 */
+const DESC_F={
+  p478:{desc:v=>`鼻から${v.in}秒吸い、${v.h1?v.h1+'秒止め、':''}口から${v.out}秒かけて吐きます${v.h2?'(吐いたあと'+v.h2+'秒止める)':''}。吐く息を長くして、体をゆるめる方向へ導きます。`},
+  coh:{desc:v=>`1分に約${Math.round(600/(v.in+v.h1+v.out+v.h2))/10}回の、ゆっくり均等な呼吸。止めずに、吸う長さと吐く長さを同じにします。`,
+       how:v=>['鼻から静かに吸って、鼻から静かに吐きます。','頑張って深く吸うより、なめらかさを大事に。',`${v.cycles}回で${fmtMin(patternSec(v))}です。`]},
+  wh:{desc:v=>`深い呼吸を${v.breaths}回 → 吐き切って止める → 肛門を締めて大きく息を吸って止める → 自然な呼吸に戻す。これを${v.rounds}回くり返します。全身に生命力・活力がみなぎります。`,
+      how:v=>[`${v.inT}秒かけて深く吸い、${v.outT}秒かけて力を抜いて吐く。吐き切らなくてよいです。`,`${v.breaths}回の後、吐いて息を止めます。苦しくなったら画面の大きなボタンをタップ。`,`肛門を締めながら大きく吸い、そのまま止めます(回復の息止め、合わせて${v.recover}秒)。`,`吐いて「自然な呼吸に戻してください」と出たら、楽な呼吸で${v.natural}秒休みます。`,'息を止めていられた時間は記録に残ります。']},
+  hum:{desc:v=>`お腹に意識を向けて「アー」、胸に意識を向けて「オー」、頭の中心に意識を向けて「ンー」。それぞれ${v.count}回、息を長く吐きながら声を響かせます。`},
+  geoRing:{desc:v=>`視点を後頭部の側に置き、頭のまわりを回る光の点を思い描きます。1つの傾きで${v.per}周(1周${v.period}秒、合わせて約${v.per*v.period}秒)回したら、輪を45度傾けます。傾きが8段階で1回転して元の水平に戻ったところで1セットです(${v.sets}セット)。`}
+};
+function descOf(id,v){const f=DESC_F[id]||{};return {desc:f.desc?f.desc(v):P[id].desc,how:f.how?f.how(v):P[id].how};}
 function patternSec(c){return (c.in+c.h1+c.out+c.h2)*c.cycles;}
 function fmtMin(sec){if(sec<60)return Math.round(sec)+'秒';const m=Math.round(sec/6)/10;return '約'+m+'分';}
 function estSec(id){
   const p=paramsOf(id),t=P[id].type;
   if(t==='pattern')return patternSec(p);
   if(t==='count')return p.minutes*60;
-  if(t==='wimhof')return p.rounds*(p.breaths*p.pace+60+p.recover+p.natural+3);
+  if(t==='wimhof')return p.rounds*(p.breaths*(p.inT+p.outT)+60+p.recover+p.natural+3);
   if(t==='hum')return p.count*3*8+10;
   if(t==='geo')return geoSegs(id,p).reduce((a,b)=>a+b.dur,0);
   if(t==='aware')return p.minutes*60+5;
@@ -382,7 +394,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.datas
 function practiceCard(id,extra){
   const p=P[id];
   return `<div class="card"><h3>${p.name}</h3><div class="meta">${p.tag} ・ ${fmtMin(estSec(id))}</div>
-  <p>${p.desc}</p>${extra||''}<button class="fill" data-open="${id}">開く</button></div>`;
+  <p>${descOf(id,paramsOf(id)).desc}</p>${extra||''}<button class="fill" data-open="${id}">開く</button></div>`;
 }
 function renderRec(){
   const per=getPeriod();
@@ -448,7 +460,7 @@ function openSheet(id){
   }
   sheetIn.innerHTML=`<div class="sheetTop"><button class="small" id="shClose">閉じる</button></div>
   <h2>${p.name}</h2><div class="meta" style="color:var(--sub);font-size:14px">${p.tag}</div>
-  <p>${p.desc}</p><ol>${p.how.map(x=>`<li>${x}</li>`).join('')}</ol>
+  <div id="shDesc"></div>
   <details open><summary>設定(秒数・回数)</summary>${stepperHTML(fields,vals)}
   <div class="row" style="justify-content:space-between;margin-top:8px"><button class="small" id="shDefault">はじめの値に戻す</button><button class="small" id="shDetClose">閉じる</button></div></details>
   <div class="total" id="shTotal"></div>${safety}
@@ -456,11 +468,12 @@ function openSheet(id){
   ${p.type==='pattern'?'<button class="bigbtn" id="shToMine">この設定を「自分の型」に保存</button>':''}
   ${p.type==='aware'?'<button class="bigbtn" id="shAwareLog">これまでの気づきの記録</button><button class="bigbtn" id="shAwareDict">領域を判定する言葉(辞書)を編集</button>':''}`;
   const upd=(changed)=>{if(changed){S.params[id]=Object.assign({},vals);save();}
+    {const d=descOf(id,vals);document.getElementById('shDesc').innerHTML=`<p>${d.desc}</p><ol>${d.how.map(x=>`<li>${x}</li>`).join('')}</ol>`;}
     let t='全体で '+fmtMin(estSec(id));
     if(p.type==='pattern')t='1回 '+(vals.in+vals.h1+vals.out+vals.h2)+'秒 ・ '+t+(id==='coh'?' ・ 1分に約'+(Math.round(600/(vals.in+vals.out))/10)+'回':'');
     document.getElementById('shTotal').textContent=t;};
   bindSteppers(fields,vals,()=>upd(true));upd(false);
-  document.getElementById('shClose').onclick=closeSheet;
+  document.getElementById('shClose').onclick=()=>{closeSheet();try{renderList();renderRec();}catch(e){}};
   document.getElementById('shDetClose').onclick=()=>sheetIn.querySelector('details').open=false;
   document.getElementById('shDefault').onclick=()=>{delete S.params[id];save();openSheet(id);};
   const startBtn=document.getElementById('shStart');
@@ -723,14 +736,14 @@ function startWimHof(name,cfg){
     tick(el,W,H){
       const t=el-t0;infoEl.textContent=`${round} / ${cfg.rounds} 回目`;
       if(st==='breathe'){
-        const b=Math.floor(t/cfg.pace),p=(t%cfg.pace)/cfg.pace;
+        const cyc=cfg.inT+cfg.outT,b=Math.floor(t/cyc),w=t%cyc,inh=w<cfg.inT,p=inh?w/cfg.inT:(w-cfg.inT)/cfg.outT;
         if(b>=cfg.breaths){go('retain',el);tomeSaid=false;if(!S.settings.voice)cue('out');extraEl.innerHTML='<button class="fill tapbtn" id="whTap">苦しくなったら タップして吸う</button>';
           document.getElementById('whTap').onclick=()=>{holds.push(el2());go('recoverIn',clock.el());cue('in');extraEl.innerHTML='';};return;}
         if(b!==lastB){lastB=b;halfB=false;if(S.settings.voice)cue('in');else cue('tick');}
-        if(S.settings.voice&&!halfB&&p>=0.5){halfB=true;cue('out');}
-        const inh=p<0.5;phaseEl.textContent=inh?'深く吸う':'力を抜いて吐く';
+        if(S.settings.voice&&!halfB&&!inh){halfB=true;cue('out');}
+        phaseEl.textContent=inh?'深く吸う':'力を抜いて吐く';
         subEl.textContent=`${b+1} / ${cfg.breaths}`;
-        drawCircle(W,H,inh?0.45+0.55*ease(p*2):1-0.55*ease((p-0.5)*2),1,String(b+1));
+        drawCircle(W,H,inh?0.45+0.55*ease(p):1-0.55*ease(p),1,String(b+1));
       }else if(st==='retain'){
         if(!tomeSaid&&t>=0.9){tomeSaid=true;if(S.settings.voice)cue('h1');} // 最後の「はいて」のあとに「とめて」
         phaseEl.textContent='吐いて 止める';subEl.textContent='楽にして、そのまま';
