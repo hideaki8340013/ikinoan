@@ -46,8 +46,8 @@ button:disabled{opacity:.35}
 .now b{font-family:var(--mincho);font-size:20px}
 .now span{display:block;font-size:14px;opacity:.85}
 nav{position:fixed;left:0;right:0;bottom:0;background:#ddd5c3;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
-nav button{flex:1;border:0;border-radius:0;min-height:62px;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--sub);padding:4px}
-nav button .ic{font-family:var(--mincho);font-size:20px;line-height:1}
+nav button{flex:1;min-width:0;border:0;border-radius:0;min-height:62px;font-size:11px;line-height:1.25;text-align:center;letter-spacing:-.02em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--sub);padding:4px}
+nav button .ic{font-family:var(--mincho);font-size:19px;line-height:1;margin-bottom:2px}
 nav button.on{color:var(--ink);font-weight:700}
 nav button.on .ic{color:var(--shu)}
 .note{font-size:13px;color:var(--sub);margin:8px 4px}
@@ -131,6 +131,16 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
     <div id="mediList"></div>
   </section>
 
+  <!-- 幾何学のワーク -->
+  <section class="tab" id="tab-geo">
+    <div id="geoList"></div>
+  </section>
+
+  <!-- 気づきのワーク -->
+  <section class="tab" id="tab-aware">
+    <div id="awareList"></div>
+  </section>
+
   <!-- 自分の型 -->
   <section class="tab" id="tab-mine">
     <h2>自分の型 <small>秒数と回数を決めて保存</small></h2>
@@ -169,6 +179,8 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
   <button data-tab="rec"><span class="ic">今</span>おすすめ</button>
   <button data-tab="list"><span class="ic">息</span>呼吸法</button>
   <button data-tab="medi"><span class="ic">瞑</span>瞑想</button>
+  <button data-tab="geo"><span class="ic">幾</span>幾何学<br>のワーク</button>
+  <button data-tab="aware"><span class="ic">気</span>気づき<br>のワーク</button>
   <button data-tab="mine"><span class="ic">型</span>自分の型</button>
   <button data-tab="set"><span class="ic">設</span>設定</button>
 </nav>
@@ -194,7 +206,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v22',APP_DATE='2026-12-09';
+const APP_VERSION='v26',APP_DATE='2026-12-10';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true};
@@ -247,25 +259,25 @@ const P={
     how:['始めると、マイク(スマホの集音)の使用許可を聞かれます。','最初の1.5秒は静かにしてください。周りの音の大きさを測ります。','声が切れると1回と数えます。数え漏れは画面の「+1」で直せます。','「声を聞き分ける強さ」の数字を大きくすると、周りの音を拾いにくくなります。']}
 };
 Object.assign(P,{
-  geoInf:{name:'∞(無限大)のワーク',group:'ハトホル 幾何学のワーク',tag:'頭の中の言葉を静める',type:'geo',
+  geoInf:{name:'∞(無限大)のワーク',group:'幾何学のワーク',tag:'頭の中の言葉を静める',type:'geo',
     def:{each:60,period:10,observe:30,ground:20},
     fields:[['each','片回りの時間',20,180,10,'秒'],['period','8の字を1周する時間',4,20,1,'秒'],['observe','休んで観察',0,120,10,'秒'],['ground','意識を下へ降ろす',0,60,10,'秒']],
     desc:'鼻の付け根の奥を交点にした横向きの8の字(∞)を頭の中に思い描き、白い光の点をその線に沿ってゆっくり動かします。途中で回る向きを変えます(時計回り → 反時計回り)。',
     how:['光の点が速すぎないように。画面の点の速さに合わせます。','線が消えたり点が外れたりしたら、一呼吸おいて描き直します。','終わったら休んで、頭の感覚・思考・感情を観察します。','最後に意識をお腹から足の裏へ降ろして終えます。']},
-  geoRing:{name:'輪(原子)のワーク',group:'ハトホル 幾何学のワーク',tag:'視点の角度を変える',type:'geo',
+  geoRing:{name:'輪(原子)のワーク',group:'幾何学のワーク',tag:'視点の角度を変える',type:'geo',
     def:{sets:1,per:2,period:15,observe:30,ground:20},
     fields:[['per','1つの傾きで回る周数',1,6,1,'周'],['period','輪を1周する時間',3,30,1,'秒'],['sets','セット数(1セット=傾き8段階)',1,6,1,'回'],['observe','休んで観察',0,120,10,'秒'],['ground','意識を下へ降ろす',0,60,10,'秒']],
     desc:'視点を後頭部の側に置き、頭のまわりを回る光の点を思い描きます。1つの傾きで2周(1周15秒、合わせて約30秒)回したら、輪を45度傾けます。傾きが8段階で1回転して元の水平に戻ったところで1セットです。',
     how:['画面は後頭部の側から見た輪です。光の点が向こう側を通るときは薄くなります。','傾きが変わるときに小さな合図が鳴ります。1セット終わるとりんが鳴ります。','終わったら休んで、頭の感覚・思考・感情を観察します。','最後に意識をお腹から足の裏へ降ろして終えます。']},
-  geoOcta:{name:'正八面体のワーク',group:'ハトホル 幾何学のワーク',tag:'外から眺める視点へ',type:'geo',
+  geoOcta:{name:'正八面体のワーク',group:'幾何学のワーク',tag:'外から眺める視点へ',type:'geo',
     def:{rot:30,turn:12,view:30,descend:20,light:60,observe:30,ground:20},
     fields:[['rot','回転1つの時間',10,120,5,'秒'],['turn','1回転にかける時間',4,30,1,'秒'],['view','1つの視点で眺める時間',10,90,5,'秒'],['descend','ゆっくり降りる',5,60,5,'秒'],['light','光を迎え入れる',10,180,10,'秒'],['observe','休んで観察',0,120,10,'秒'],['ground','意識を下へ降ろす',0,60,10,'秒']],
     desc:'頭の中に小さな金色の正八面体を思い描き、頂点の1つを鼻の方へ向けます。時計回り、反時計回り、横に倒して回したあと、頭の後ろ・斜め上30cm・60cm・90cm・真上から順に眺め、ゆっくり降ります。最後に、上の頂点から真上90cmまでの線を軸に回し、上から光を迎え入れます。',
     how:['画面は後頭部の側から見た八面体です。朱と藍の面が目印です。','回す速さは画面の絵に合わせて、ゆっくり。','眺める段階では、自分の小さな分身が離れた場所から見ていると想像してもかまいません。','光を迎え入れる段階では、上から入った光が脳の中に広がるのを思い描きます。','終わったら休んで観察し、最後に意識をお腹から足の裏へ降ろして終えます。']}
 });
 const GROUP_ORDER=['数を数えて整える','強い呼吸','声を使う呼吸'];
-const MEDI_GROUPS=['ゲシュタルト','ハトホル 幾何学のワーク'];
-P.aware={name:'気づきのトレーニング',group:'ゲシュタルト',tag:'今ここに戻る',type:'aware',
+const MEDI_GROUPS=[]; // 瞑想用のワークはこれから
+P.aware={name:'気づきのワーク',group:'気づきのワーク',tag:'今ここに戻る',type:'aware',
   def:{minutes:5,silence:20,sens:15,minChars:2,stt:1,show:0},
   fields:[['minutes','時間',1,30,1,'分'],['silence','黙ったら問いかけ直すまで',5,120,5,'秒'],['minChars','話したとみなす文字数(文字にするとき)',1,10,1,'字'],['sens','雑音に強くする(文字にしないとき)',6,30,1,'dB'],['stt','話した言葉を文字にして保存','bool'],['show','話した言葉を画面に出す','bool']],
   desc:'「あなたは今、何に気づいていますか」という問いかけのあと、時間が来るまで「今、私は〜に気づいています」と、思いつくまま声に出します。気づきには、からだ・感情(内部領域)、思考・想像(中間領域)、五感・接触(外部領域)の3つがあります。',
@@ -358,7 +370,9 @@ function renderRec(){
   document.getElementById('recList').innerHTML=per.rec.map(id=>practiceCard(id)).join('');
 }
 function renderList(){
-  document.getElementById('mediList').innerHTML=groupsHTML(MEDI_GROUPS);
+  document.getElementById('mediList').innerHTML=MEDI_GROUPS.length?groupsHTML(MEDI_GROUPS):'<h2>瞑想</h2><p class="note">瞑想のワークは、これから入れていきます。</p>';
+  document.getElementById('geoList').innerHTML=groupsHTML(['幾何学のワーク']);
+  document.getElementById('awareList').innerHTML=groupsHTML(['気づきのワーク']);
   document.getElementById('allList').innerHTML=groupsHTML(GROUP_ORDER);
 }
 function groupsHTML(groups){
@@ -816,7 +830,7 @@ function startHum(name,cfg){
   openRun(name,r);
 }
 
-/* ========== 5) ハトホル 幾何学のワーク(区切りごとに進む) ========== */
+/* ========== 5) 幾何学のワーク(区切りごとに進む) ========== */
 function startSegs(name,segs){
   let last=-1;const total=segs.reduce((a,b)=>a+b.dur,0);
   openRun(name,{
@@ -964,7 +978,7 @@ function drawOcta(W,H,yaw,pitch,out,elBase){
     ctx.fillStyle=k==='0,2,4'?`rgba(${SHU},${0.06+0.8*dep*dep})`:k==='1,3,5'?`rgba(${AI},${0.06+0.75*dep*dep})`:`rgba(184,140,48,${0.10+0.16*dep})`;ctx.fill();ctx.strokeStyle=`rgba(120,88,24,${0.35+0.5*(z+1)/2})`;ctx.lineWidth=1.8;ctx.stroke();});
 }
 
-/* ========== 6) ゲシュタルト 気づきのトレーニング ========== */
+/* ========== 6) ゲシュタルト 気づきのワーク ========== */
 const AREA={in:'内部',mid:'中間',out:'外部',unk:'不明'};
 const AREA_COL={in:'143,154,74',mid:'201,138,69',out:'115,145,90',unk:'140,130,115'};
 /* 言葉から領域をおおよそ判定する(内部=からだ・感情/中間=思考・想像/外部=五感・接触) */
@@ -1014,12 +1028,13 @@ function startAware(name,cfg){
   let firstHeard=false,started=false;
   [q1,q2].forEach(a=>{a.preload='auto';try{a.load();}catch(e){}});
   function ask(retry){
-    mode='ask';askT=clock.el();started=false;stopRec();
+    mode='ask';askT=clock.el();started=false;if(!firstHeard)stopRec();
     q=firstHeard?q2:q1;asked++;
     try{q.pause();q.currentTime=0;q.volume=Math.min(1,S.settings.vol+0.2);const pr=q.play();
       if(pr&&pr.catch)pr.catch(()=>{if(!retry)setTimeout(()=>{if(R&&!R.done&&mode==='ask')ask(true);},400);});}catch(e){}
   }
-  function toListen(){if(!R||R.done||mode!=='ask')return;mode='listen';if(shrinkT==null)shrinkT=clock.el();lastVoice=clock.el();startRec();}
+  let ignoreUntil=0;
+  function toListen(){if(!R||R.done||mode!=='ask')return;mode='listen';ignoreUntil=clock.el()+0.8;if(shrinkT==null)shrinkT=clock.el();lastVoice=clock.el();startRec();}
   q1.onplaying=()=>{started=true;};q2.onplaying=()=>{started=true;};
   q1.onended=()=>{firstHeard=true;toListen();};q2.onended=toListen;
   q1.onerror=toListen;q2.onerror=toListen;
@@ -1028,6 +1043,7 @@ function startAware(name,cfg){
     try{
       rec=new SR();rec.lang='ja-JP';rec.continuous=true;rec.interimResults=true;
       rec.onresult=e=>{
+        if(mode==='ask'||clock.el()<ignoreUntil)return; // 声掛けの声を拾わない
         for(let i=e.resultIndex;i<e.results.length;i++){
           const tx=(e.results[i][0]&&e.results[i][0].transcript||'').replace(/\s/g,'');
           if(tx.length>=cfg.minChars)lastVoice=clock.el();
@@ -1037,7 +1053,7 @@ function startAware(name,cfg){
         }
       };
       rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='network'||e.error==='audio-capture'){useSTT=false;note=e.error==='network'?'電波がないため、文字にせずに続けます':'文字にする機能が使えないため、時間だけで続けます';startVol();}};
-      rec.onend=()=>{recOn=false;if(R&&!R.done&&mode==='listen'&&useSTT&&!clock.paused)setTimeout(startRec,250);};
+      rec.onend=()=>{recOn=false;if(R&&!R.done&&firstHeard&&useSTT&&!clock.paused)setTimeout(startRec,250);};
       rec.start();recOn=true;
     }catch(e){recOn=false;}
   }
@@ -1078,7 +1094,7 @@ function startAware(name,cfg){
         phaseEl.textContent=q===q2?'今、何に気づいていますか':'あなたは今、何に気づいていますか';phaseEl.classList.add('long');
       }else{
         phaseEl.textContent='今、私は〜に気づいています';phaseEl.classList.add('long');
-        if(cfg.show&&lastText&&el-lastTextT<6){ctx.fillStyle=`rgba(${INK},${0.75*(1-(el-lastTextT)/6)})`;ctx.font='18px "Zen Kaku Gothic New",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(lastText.slice(0,22),W/2,H*0.62);}
+        if(cfg.show&&lastText&&el-lastTextT<6){ctx.fillStyle=`rgba(${INK},${0.75*(1-(el-lastTextT)/6)})`;ctx.font='18px "Zen Kaku Gothic New",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(lastText.slice(0,22),W/2,Math.min(H-12,y2+h2+18));}
       }
       subEl.textContent=`残り ${mmss(left)} ・ 気づき ${items.length}`+(note?` ・ ${note}`:'');
       infoEl.textContent=useSTT?'文字にして保存中':'';
@@ -1088,7 +1104,8 @@ function startAware(name,cfg){
       const sess={d:startAt.toISOString(),minutes:cfg.minutes,items:items.slice()};
       if(items.length){S.aware.unshift(sess);S.aware=S.aware.slice(0,300);save();}
       const c=k=>items.filter(i=>i.area===k).length;
-      finish(`気づき ${items.length}個 ・ 内部 ${c('in')} ・ 中間 ${c('mid')} ・ 外部 ${c('out')}`+(c('unk')?` ・ 不明 ${c('unk')}`:'')+(items.length?'<br><span class="hist">「これまでの気づきの記録」で読み返し・領域の直し・コピーができます</span>':''));
+      finish(`気づき ${items.length}個 ・ 内部 ${c('in')} ・ 中間 ${c('mid')} ・ 外部 ${c('out')}`+(c('unk')?` ・ 不明 ${c('unk')}`:'')+(items.length?'<br><button class="small fill" id="awResult" style="margin-top:6px">記録結果を見る</button>':''));
+      bindAwResult();
       R.finalDraw=(W,H)=>drawZones(W/2,H*0.52,Math.min(W,H)*0.36,items,true);
     },
     cleanup(){stopRec();try{q1.pause();q2.pause();}catch(e){}try{stream&&stream.getTracks().forEach(t=>t.stop())}catch(e){}},
@@ -1097,9 +1114,11 @@ function startAware(name,cfg){
   // 「終わる」で途中終了したときも保存する
   r.summary=()=>{r.cleanup();const sess={d:startAt.toISOString(),minutes:cfg.minutes,items:items.slice()};if(items.length){S.aware.unshift(sess);S.aware=S.aware.slice(0,300);save();}
     setTimeout(()=>{if(R)R.finalDraw=(W,H)=>drawZones(W/2,H*0.52,Math.min(W,H)*0.36,items,true);},0);
-    return `気づき ${items.length}個`+(items.length?'<br><span class="hist">「これまでの気づきの記録」に保存しました</span>':'');};
+    setTimeout(bindAwResult,0);
+    return `気づき ${items.length}個`+(items.length?'<br><button class="small fill" id="awResult" style="margin-top:6px">記録結果を見る</button>':'');};
   openRun(name,r);
 }
+function bindAwResult(){const b=document.getElementById('awResult');if(b)b.onclick=()=>{closeRun();openAwareLog();};}
 function fmtDT(iso){const d=new Date(iso);return `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;}
 function fmtHM(iso){const d=new Date(iso);return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;}
 function awareMarkdown(){
@@ -1165,7 +1184,7 @@ function initSettings(){
 
 /* ========== 起動 ========== */
 renderList();renderMine();initSettings();
-showTab(['rec','list','medi','mine','set'].includes(S.tab)?S.tab:'rec');
+showTab(['rec','list','medi','geo','aware','mine','set'].includes(S.tab)?S.tab:'rec');
 /* ========== PWA(電波なしでも動く) ========== */
 try{if('serviceWorker' in navigator&&location.protocol==='https:'){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}}catch(e){}
 </script>
