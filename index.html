@@ -165,6 +165,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
     <h2>記録の保存</h2>
     <div class="card">
       <p style="margin:0 0 8px">設定・自分の型・記録は、<b>この端末のブラウザにだけ</b>保存されます。</p>
+      <p class="note" style="margin:0 0 10px">ただし「気づきのワーク」で「話した言葉を文字にして保存」をオンにしているときは、話した声を文字にするため、声がGoogleのサーバーに送られます(スマホの音声認識を使うため)。</p>
       <button class="shu small" id="btnReset">すべて最初の状態に戻す</button>
     </div>
     <h2>このアプリの版</h2>
@@ -206,7 +207,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v26',APP_DATE='2026-12-10';
+const APP_VERSION='v27',APP_DATE='2026-12-10';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true};
@@ -420,6 +421,7 @@ function openSheet(id){
   const p=P[id];const vals=paramsOf(id);
   const fields=p.type==='pattern'?PATTERN_FIELDS:p.fields;
   let safety='';
+  if(p.type==='aware')safety=`<div class="safety"><b>声のデータについて</b><br>「話した言葉を文字にして保存」をオンにすると、スマホの音声入力の仕組み(Googleの音声認識)を使います。<b>話した声はインターネットでGoogleのサーバーに送られ、文字にされます</b>(電波が必要です)。文字になった言葉と判定の記録は、この端末のブラウザにだけ保存され、ほかには送りません。声を送りたくないときはオフにしてください。オフでも、黙ったときの問いかけ直しは使えます(記録は残りません)。</div>`;
   if(p.type==='wimhof'){
     safety=`<div class="safety">息を速く深くしたり止めたりするので、めまいや手足のしびれが出ることがあります。<b>水の中・お風呂・運転中・立ったまま</b>では行わないでください。
     <label><input type="checkbox" id="safeChk">座るか、横になっています</label></div>`;
