@@ -160,6 +160,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
       <label class="set" for="sVol">音の大きさ</label>
       <input type="range" id="sVol" min="0" max="1" step="0.05">
       <div class="toggle"><span>バイブで合図する<br><small class="note" style="margin:0">吸う=短く1回/止める=短く2回/吐く=長く1回</small></span><input type="checkbox" id="sVib"></div>
+      <div class="toggle"><span>声で案内する(呼吸法)<br><small class="note" style="margin:0">「吸って」「はいて」「とめて」。ハミングでは使いません</small></span><span class="row" style="flex-wrap:nowrap"><button class="small" data-try="voice">試す</button><input type="checkbox" id="sVoice"></span></div>
       <div class="toggle"><span>練習中は画面を消さない</span><input type="checkbox" id="sWake"></div>
     </div>
     <h2>記録の保存</h2>
@@ -207,10 +208,10 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v27',APP_DATE='2026-12-10';
+const APP_VERSION='v28',APP_DATE='2026-12-10';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
-const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true};
+const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true};
 function loadState(){try{return JSON.parse(localStorage.getItem(LS))||{}}catch(e){return {}}}
 let S=loadState();
 S.settings=Object.assign({},DEF_SET,S.settings||{});
@@ -336,9 +337,19 @@ const PHASE_SOUNDS={
   none:{name:'鳴らさない'}
 };
 function playStartEnd(){(SOUNDS[S.settings.startEnd]||SOUNDS.none).play();}
+/* 声の案内(吸って・はいて・とめて)。オンのときは、切り替えの音の代わりに声を出す */
+const VOICE_FILE={in:'voice-suu.mp3',out:'voice-hai.mp3',hold:'voice-tome.mp3'};
+const VOICE_KEY={in:'in',out:'out',h1:'hold',h2:'hold'};
+const voiceAud={};
+function sayVoice(kind){
+  const k=VOICE_KEY[kind];if(!k||!S.settings.voice||(R&&R.noVoice))return false;
+  try{let a=voiceAud[k];if(!a){a=voiceAud[k]=new Audio(VOICE_FILE[k]);a.preload='auto';}
+    a.pause();a.currentTime=0;a.volume=Math.min(1,S.settings.vol+0.2);const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});return true;}catch(e){return false;}
+}
 function cue(kind){
   const ps=S.settings.phase;
-  if(ps==='soft'){
+  if(sayVoice(kind)){}
+  else if(ps==='soft'){
     const f={in:528,h1:440,h2:440,out:396,tick:660}[kind]||528;
     bell([[f,kind==='tick'?0.35:0.7,1],[f*2.01,0.12,0.5]],kind==='tick'?0.5:1.4,0.03);
   }else if(ps==='rin'){
@@ -397,7 +408,7 @@ document.addEventListener('click',e=>{
   const o=e.target.closest('[data-open]');if(o){openSheet(o.dataset.open);return;}
   const cs=e.target.closest('[data-cstart]');if(cs){const c=S.custom.find(x=>x.id===cs.dataset.cstart);if(c)startPattern(c.name,c,c.in&&c.h1&&c.out&&c.h2?'square':'circle');return;}
   const ce=e.target.closest('[data-cedit]');if(ce){openMineEditor(ce.dataset.cedit);return;}
-  const tr=e.target.closest('[data-try]');if(tr){audio();if(tr.dataset.try==='startEnd')playStartEnd();else cue('in');return;}
+  const tr=e.target.closest('[data-try]');if(tr){audio();if(tr.dataset.try==='startEnd')playStartEnd();else if(tr.dataset.try==='voice'){const o=S.settings.voice;S.settings.voice=true;sayVoice('in');S.settings.voice=o;}else{const o=S.settings.voice;S.settings.voice=false;cue('in');S.settings.voice=o;}return;}
 });
 
 /* ========== 詳細シート ========== */
@@ -696,7 +707,7 @@ runEl.addEventListener('pointerdown',e=>{
 /* ========== 3) ヴィム・ホフ法(応用型) ========== */
 const IN_T=5.5; // 回復の息止めで吸う秒数(残りが止める秒数)
 function startWimHof(name,cfg){
-  let st='breathe',t0=0,round=1,lastB=-1;const holds=[];
+  let st='breathe',t0=0,round=1,lastB=-1,halfB=false,tomeSaid=false;const holds=[];
   const go=(s,el)=>{st=s;t0=el;};
   const r={
     onStart(){t0=0;},
@@ -704,13 +715,15 @@ function startWimHof(name,cfg){
       const t=el-t0;infoEl.textContent=`${round} / ${cfg.rounds} 回目`;
       if(st==='breathe'){
         const b=Math.floor(t/cfg.pace),p=(t%cfg.pace)/cfg.pace;
-        if(b>=cfg.breaths){go('retain',el);cue('out');extraEl.innerHTML='<button class="fill tapbtn" id="whTap">苦しくなったら タップして吸う</button>';
+        if(b>=cfg.breaths){go('retain',el);tomeSaid=false;if(!S.settings.voice)cue('out');extraEl.innerHTML='<button class="fill tapbtn" id="whTap">苦しくなったら タップして吸う</button>';
           document.getElementById('whTap').onclick=()=>{holds.push(el2());go('recoverIn',clock.el());cue('in');extraEl.innerHTML='';};return;}
-        if(b!==lastB){lastB=b;cue('tick');}
+        if(b!==lastB){lastB=b;halfB=false;if(S.settings.voice)cue('in');else cue('tick');}
+        if(S.settings.voice&&!halfB&&p>=0.5){halfB=true;cue('out');}
         const inh=p<0.5;phaseEl.textContent=inh?'深く吸う':'力を抜いて吐く';
         subEl.textContent=`${b+1} / ${cfg.breaths}`;
         drawCircle(W,H,inh?0.45+0.55*ease(p*2):1-0.55*ease((p-0.5)*2),1,String(b+1));
       }else if(st==='retain'){
+        if(!tomeSaid&&t>=0.9){tomeSaid=true;if(S.settings.voice)cue('h1');} // 最後の「はいて」のあとに「とめて」
         phaseEl.textContent='吐いて 止める';subEl.textContent='楽にして、そのまま';
         drawEnso(W,H,1,0.35,mmss(t));
       }else if(st==='recoverIn'){
@@ -758,7 +771,7 @@ function startHum(name,cfg){
   let on=false,onT=0,aboveT=0,belowT=0,lastT=0,level=0,rest=false,restT=0,smDb=-100,muteUntil=0;
   const N=cfg.count;
   const r={
-    noPrep:true,silentStart:true,
+    noPrep:true,silentStart:true,noVoice:true,
     async onStart(){
       try{
         stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
@@ -1175,6 +1188,7 @@ function initSettings(){
   se.value=S.settings.startEnd;sp.value=S.settings.phase;
   const vol=document.getElementById('sVol'),vib=document.getElementById('sVib'),wk=document.getElementById('sWake');
   vol.value=S.settings.vol;vib.checked=S.settings.vib;wk.checked=S.settings.wake;
+  const vc=document.getElementById('sVoice');vc.checked=!!S.settings.voice;vc.onchange=()=>{S.settings.voice=vc.checked;save();};
   se.onchange=()=>{S.settings.startEnd=se.value;save();};
   sp.onchange=()=>{S.settings.phase=sp.value;save();};
   vol.oninput=()=>{S.settings.vol=Number(vol.value);if(master)master.gain.value=S.settings.vol;save();};

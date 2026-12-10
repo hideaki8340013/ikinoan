@@ -1,7 +1,7 @@
 // 息の庵 サービスワーカー(電波がなくても動くようにする仕組み)
 // 更新するときは VERSION の番号を上げる
-const VERSION = 'ikinoan-v27';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png', './gestalt-q.mp3', './gestalt-q2.mp3', './gestalt-3zones.jpg'];
+const VERSION = 'ikinoan-v28';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png', './gestalt-q.mp3', './gestalt-q2.mp3', './gestalt-3zones.jpg', './voice-suu.mp3', './voice-hai.mp3', './voice-tome.mp3'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
