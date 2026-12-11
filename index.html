@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>息の庵</title>
 <meta name="claude:search" content="呼吸法と瞑想の稽古用のスマホ向けアプリ。4-7-8呼吸、ボックス呼吸、コヒーレント呼吸、数息観、ヴィム・ホフ法、ハミング瞑想を、動く絵と合図の音・バイブで導く。自分で秒数と回数を決めた型を保存でき、時間帯に合う呼吸法をすすめる。和紙と墨の落ち着いた見た目のブリージングタイマー。">
+<meta name="description" content="呼吸法と瞑想の稽古帳。誘導瞑想、EFT、呼吸法、気づきのワークを、声と絵で案内するスマホ用アプリ。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="息の庵">
+<meta property="og:title" content="息の庵 ― 呼吸法と瞑想の稽古帳">
+<meta property="og:description" content="誘導瞑想、EFT、呼吸法、気づきのワークを、声と絵で案内するスマホ用アプリ。登録不要、記録はスマホの中だけに保存。">
+<meta property="og:url" content="https://ikinoan.github.io/">
+<meta property="og:image" content="https://ikinoan.github.io/ogp.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#e6dfcf">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -182,6 +192,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
         <li>体の病気や心の不調で治療を受けている人、妊娠中の人は、主治医に相談してから使ってください。</li>
         <li>EFT やインナーチャイルドで、つらい記憶が強く出てくるときは、一人で抱えず、専門家と一緒に進めることも考えてください。</li>
       </ul>
+      <p class="note" style="margin:10px 0 0">誘導瞑想と EFT の声は、AI(Google Vids)で作った読み上げです。EFT の台本は、セラピストの方のお話を参考にして、言葉を組み直したものです。</p>
     </div>
     <h2>記録の保存</h2>
     <div class="card">
@@ -229,7 +240,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v49',APP_DATE='2026-12-11';
+const APP_VERSION='v50',APP_DATE='2026-12-11';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35};
