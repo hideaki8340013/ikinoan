@@ -173,6 +173,16 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
       <div class="toggle"><span>声で案内する(呼吸法)<br><small class="note" style="margin:0">「吸って」「はいて」「とめて」。ハミングでは使いません</small></span><span class="row" style="flex-wrap:nowrap"><button class="small" data-try="voice">試す</button><input type="checkbox" id="sVoice"></span></div>
       <div class="toggle"><span>練習中は画面を消さない</span><input type="checkbox" id="sWake"></div>
     </div>
+    <h2>ご利用の前に</h2>
+    <div class="card">
+      <ul style="margin:0;padding-left:1.2em;line-height:1.8">
+        <li>このアプリは、心と体をととのえる練習のためのものです。病気の診断や治療の代わりにはなりません。</li>
+        <li>途中で気分が悪くなったり、つらい気持ちが強くなったりしたら、いつでもやめてください。</li>
+        <li>ウィム・ホフの呼吸法などの強い呼吸法は、横になるか座って行い、水の中・お風呂・運転中・立ったままでは行わないでください。</li>
+        <li>体の病気や心の不調で治療を受けている人、妊娠中の人は、主治医に相談してから使ってください。</li>
+        <li>EFT やインナーチャイルドで、つらい記憶が強く出てくるときは、一人で抱えず、専門家と一緒に進めることも考えてください。</li>
+      </ul>
+    </div>
     <h2>記録の保存</h2>
     <div class="card">
       <p style="margin:0 0 8px">設定・自分の型・記録は、<b>この端末のブラウザにだけ</b>保存されます。</p>
@@ -219,7 +229,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v48',APP_DATE='2026-12-11';
+const APP_VERSION='v49',APP_DATE='2026-12-11';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35};
