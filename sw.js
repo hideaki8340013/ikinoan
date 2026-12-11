@@ -1,6 +1,6 @@
 // 息の庵 サービスワーカー(電波がなくても動くようにする仕組み)
 // 更新するときは VERSION の番号を上げる
-const VERSION = 'ikinoan-v52';
+const VERSION = 'ikinoan-v53';
 const GM_CACHE = 'ikinoan-gm'; // 誘導瞑想の声(名前が中身で決まるので、版が変わっても使い回す)
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './apple-touch-icon.png', './gestalt-q.mp3', './gestalt-q2.mp3', './gestalt-3zones.jpg', './voice-suu.mp3', './voice-hai.mp3', './voice-tome.mp3'];
 
