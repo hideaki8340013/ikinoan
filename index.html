@@ -244,7 +244,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v61',APP_DATE='2026-12-12';
+const APP_VERSION='v62',APP_DATE='2026-12-12';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35};
@@ -1384,8 +1384,8 @@ const BO_MIN=[5,10,15,30];
 const BO_FADE=[[0,'しない'],[3,'最後の3分で'],[5,'最後の5分で'],[10,'最後の10分で'],[-1,'始めから終わりまでかけて']];
 function boCfg(){return S.binOnly=Object.assign({min:10,car:200,b0:10,b1:6,ramp:5,dark:0,fade:0,quiet:0},S.binOnly||{});}
 function renderBinOnly(){const box=document.getElementById('binOnly');if(!box)return;const c=boCfg();
-  box.innerHTML=`<div class="card"><h3>バイノーラルビート</h3><div class="meta">${c.min}分 ・ ${gmBinDesc(Object.assign({bin:1},c)).replace('バイノーラル:','')}${c.fade?' ・ だんだん小さく':''}${c.quiet?' ・ 終わりの音なし':''}</div>
-  <p>左右の耳に少し違う高さの音を流します。声や呼吸の案内はなく、音だけを聞きます。</p>
+  box.innerHTML=`<div class="card"><h3>バイノーラルビート</h3><div class="meta">${c.min}分 ・ ${gmBinDesc(Object.assign({bin:1},c)).replace('バイノーラル:','')}${c.fade?' ・ だんだん小さく':''}</div>
+  <p>左右の耳に少し違う高さの音を流します。声や呼吸の案内、始まりと終わりの音はなく、この音だけを聞きます。</p>
   <div class="row" style="margin-top:8px"><button class="fill" id="boStart">始める</button><button id="boEdit">設定</button></div></div>`;
   document.getElementById('boStart').onclick=()=>{audio();startBinOnly(Object.assign({},boCfg()));};
   document.getElementById('boEdit').onclick=openBinOnlySheet;}
@@ -1398,7 +1398,6 @@ function openBinOnlySheet(){const c=boCfg();
   <div id="gOpt">${gmOptHTML(c)}</div>
   <h3 style="margin:16px 0 4px">眠る前に使うとき</h3>
   <label class="set" for="boFade">音をだんだん小さくする</label><select id="boFade">${BO_FADE.map(([k,l])=>`<option value="${k}" ${k===c.fade?'selected':''}>${l}</option>`).join('')}</select>
-  <div class="field"><span>終わりの音を鳴らさない<br><small class="note" style="margin:0">眠りかけたときに起こさないように</small></span><input type="checkbox" id="boQuiet" ${c.quiet?'checked':''} style="width:26px;height:26px;accent-color:var(--ink)"></div>
   <div class="field"><span>目を閉じる用に画面を暗くする<br><small class="note" style="margin:0">タップで明るさが戻ります</small></span><input type="checkbox" id="boDark" ${c.dark?'checked':''} style="width:26px;height:26px;accent-color:var(--ink)"></div>
   <button class="fill bigbtn" id="boGo">始める</button>
   <p class="note">イヤホンなしでも、うなりは聞こえます。設定は覚えておきます。</p>`;
@@ -1406,7 +1405,7 @@ function openBinOnlySheet(){const c=boCfg();
   const showChips=()=>{sheetIn.querySelectorAll('#boChips button').forEach(b=>b.classList.toggle('on',b.dataset.bm==='free'?free:(!free&&Number(b.dataset.bm)===c.min)));$('boFree').style.display=free?'':'none';};
   sheetIn.querySelectorAll('#boChips button').forEach(b=>b.onclick=()=>{if(b.dataset.bm==='free'){free=true;$('boMin').value=c.min;}else{free=false;c.min=Number(b.dataset.bm);}showChips();});
   const read=()=>{if(free){let v=Math.round(Number($('boMin').value)||c.min);c.min=Math.min(120,Math.max(1,v));}
-    c.car=Number($('gCar').value);c.b0=Number($('gB0').value);c.b1=Number($('gB1').value);c.ramp=Number($('gRamp').value);S.settings.binVol=Number($('gVol').value);c.dark=$('boDark').checked?1:0;c.fade=Number($('boFade').value);c.quiet=$('boQuiet').checked?1:0;return c;};
+    c.car=Number($('gCar').value);c.b0=Number($('gB0').value);c.b1=Number($('gB1').value);c.ramp=Number($('gRamp').value);S.settings.binVol=Number($('gVol').value);c.dark=$('boDark').checked?1:0;c.fade=Number($('boFade').value);return c;};
   const bind=()=>{['gCar','gB0','gB1','gRamp','gVol'].forEach(k=>$(k).onchange=$(k).oninput=()=>{read();if(trying&&BIN.on){BIN.car=c.car;BIN.vol=S.settings.binVol;BIN.beat(c.b0);BIN.level(1,0.3);}});
     $('gTry').onclick=()=>{read();audio();if(trying){BIN.stop();trying=false;$('gTry').textContent='試しに鳴らす';}else{BIN.start(c.car,c.b0,S.settings.binVol);trying=true;$('gTry').textContent='止める';}};
     $('gDef').onclick=()=>{BIN.stop(true);trying=false;Object.assign(c,{car:200,b0:10,b1:6,ramp:5});$('gOpt').innerHTML=gmOptHTML(c);bind();read();};};
@@ -1433,7 +1432,7 @@ function startBinOnly(cfg){
     },
     onPause(){BIN.level(0,0.5);},
     onResume(){lastB=-1;BIN.level(1,1);},
-    quietEnd:!!cfg.quiet,
+    silentStart:true,quietEnd:true, // 始まりと終わりの音は鳴らさない
     end(){dark.hidden=true;BIN.stop();finish(`${fmtMin(Math.min(Math.round(clock.el()),T))} 聞きました`);},
     cleanup(){dark.hidden=true;BIN.stop(true);},
     summary(){dark.hidden=true;BIN.stop();return `${fmtMin(Math.round(Math.min(clock.el(),T)))} 聞きました`;}
