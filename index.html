@@ -242,7 +242,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v57',APP_DATE='2026-12-11';
+const APP_VERSION='v58',APP_DATE='2026-12-12';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35};
@@ -289,7 +289,7 @@ const P={
     how:['鼻から静かに吸って、鼻から静かに吐きます。','頑張って深く吸うより、なめらかさを大事に。','27回で約5分です。']},
   wh:{name:'ヴィム・ホフ法(応用型)',group:'強い呼吸',tag:'朝・目を覚ます',type:'wimhof',
     def:{rounds:2,breaths:30,inT:3,outT:3,recover:20,natural:60},
-    fields:[['breaths','深い呼吸',5,60,1,'回'],['inT','吸う',1,10,0.5,'秒'],['outT','吐く',1,10,0.5,'秒'],['recover','回復の息止め(吸う+止める)',10,40,1,'秒'],['natural','自然な呼吸',10,180,5,'秒'],['rounds','くり返す',1,6,1,'回']],
+    fields:[['breaths','深い呼吸',5,60,1,'回'],['inT','吸う',1,10,0.5,'秒'],['outT','吐く',1,10,0.5,'秒'],['recover','回復の息止め(止める)',10,40,1,'秒'],['natural','自然な呼吸',10,180,5,'秒'],['rounds','くり返す',1,6,1,'回']],
     desc:'リズミカルな呼吸を30回 → 吐き切って止める → 会陰を締めて大きく息を吸って止める → 自然な呼吸に戻す。これを1～2回ほどくり返します。全身に生命力・活力がみなぎります。',
     how:['3秒かけて深く吸い、3秒かけて力を抜いて吐く。吐き切らなくてよいです。','30回のリズミカルな呼吸の後、大きく吐いて長く息を止めます。苦しくなったら画面の大きなボタンをタップします。','会陰を締めながら大きく吸いながら、気持ちの良い感覚を味わいます。','そのまましばらく息を止めて(20秒)吐き出します。','会陰(肛門と性器の間)を軽く締めるのは、ヨガでムーラ・バンダと呼ばれる技法です。生命エネルギー(プラーナ)が下へ漏れるのを防ぎ、背骨に沿って上へ引き上げることをめざします。','吐いて「自然な呼吸に戻して、しばらく目を閉じて瞑想状態を味わってください。」と出たら、楽な呼吸で休みます(初期値60秒)。','息を止めていられた時間は記録に残ります。']},
   hum:{name:'ハミング瞑想(アー・オー・ンー)',group:'声を使う呼吸',tag:'夕方・体に響かせる',type:'hum',more:'ハミングは呼吸を自然にゆっくり深くし、体を休息と回復の状態に切り替える副交感神経が働きやすくなることをめざします。',
@@ -348,7 +348,7 @@ function estSec(id){
   const p=paramsOf(id),t=P[id].type;
   if(t==='pattern')return patternSec(p);
   if(t==='count')return p.minutes*60;
-  if(t==='wimhof')return p.rounds*(p.breaths*(p.inT+p.outT)+60+p.recover+p.natural+3);
+  if(t==='wimhof')return p.rounds*(p.breaths*(p.inT+p.outT)+60+8.5+p.recover+p.natural+3);
   if(t==='hum')return p.count*3*8+10;
   if(t==='geo')return geoSegs(id,p).reduce((a,b)=>a+b.dur,0);
   if(t==='aware')return p.minutes*60+5;
@@ -764,7 +764,17 @@ runEl.addEventListener('pointerdown',e=>{
 });
 
 /* ========== 3) ヴィム・ホフ法(応用型) ========== */
-const IN_T=5.5; // 回復の息止めで吸う秒数(残りが止める秒数)
+const IN_T=8.5; // 回復の息止めで吸う秒数(残りが止める秒数)
+/* ヴィム・ホフ法の声(Lora)。ふつうの声と、やさしく伸ばした声を使い分ける */
+const whAud={};let whTok=0;
+function whOn(){return S.settings.voice&&!(R&&R.noVoice);}
+function whSay(k,next){
+  if(!whOn())return false;const tok=++whTok;
+  try{let a=whAud[k];if(!a){a=whAud[k]=new Audio('wh-'+k+'.mp3');a.preload='auto';}
+    a.pause();a.currentTime=0;a.volume=S.settings.voiceVol;
+    a.onended=next?()=>{if(tok===whTok&&R)whSay(next);}:null;
+    const pr=a.play();if(pr&&pr.catch)pr.catch(()=>{});return true;}catch(e){return false;}
+}
 function startWimHof(name,cfg){
   let st='breathe',t0=0,round=1,lastB=-1,halfB=false,tomeSaid=false;const holds=[];
   const go=(s,el)=>{st=s;t0=el;};
@@ -774,25 +784,26 @@ function startWimHof(name,cfg){
       const t=el-t0;infoEl.textContent=`${round} / ${cfg.rounds} 回目`;
       if(st==='breathe'){
         const cyc=cfg.inT+cfg.outT,b=Math.floor(t/cyc),w=t%cyc,inh=w<cfg.inT,p=inh?w/cfg.inT:(w-cfg.inT)/cfg.outT;
-        if(b>=cfg.breaths){go('retain',el);tomeSaid=false;if(!S.settings.voice)cue('out');extraEl.innerHTML='<button class="fill tapbtn" id="whTap">苦しくなったら タップして吸う</button>';
-          document.getElementById('whTap').onclick=()=>{holds.push(el2());go('recoverIn',clock.el());cue('in');extraEl.innerHTML='';};return;}
-        if(b!==lastB){lastB=b;halfB=false;if(S.settings.voice)cue('in');else cue('tick');}
-        if(S.settings.voice&&!halfB&&!inh){halfB=true;cue('out');}
+        if(b>=cfg.breaths){go('retain',el);tomeSaid=false;if(!whOn())cue('out');extraEl.innerHTML='<button class="fill tapbtn" id="whTap">苦しくなったら タップして吸う</button>';
+          document.getElementById('whTap').onclick=()=>{holds.push(el2());go('recoverIn',clock.el());if(!whSay('ein','ajiwau'))cue('in');extraEl.innerHTML='';};return;}
+        const last=b===cfg.breaths-1;
+        if(b!==lastB){lastB=b;halfB=false;if(!whSay(last?'suu2':'suu'))cue('tick');}
+        if(!halfB&&!inh){halfB=true;whSay(last?'hai2':'hai');}
         phaseEl.textContent=inh?'深く吸う':'力を抜いて吐く';
         subEl.textContent=`${b+1} / ${cfg.breaths}`;
         drawCircle(W,H,inh?0.45+0.55*ease(p):1-0.55*ease(p),1,String(b+1));
       }else if(st==='retain'){
-        if(!tomeSaid&&t>=0.9){tomeSaid=true;if(S.settings.voice)cue('h1');} // 最後の「はいて」のあとに「とめて」
+        if(!tomeSaid&&t>=0.9){tomeSaid=true;whSay('tome2');} // 最後の「はいて」のあとに「とめて」
         phaseEl.textContent='吐いて 止める';subEl.textContent='楽にして、そのまま';
         drawEnso(W,H,1,0.35,mmss(t));
       }else if(st==='recoverIn'){
         phaseEl.textContent='締めて 大きく吸う';subEl.textContent='会陰を締めながら';
-        drawCircle(W,H,0.45+0.55*ease(t/IN_T),1,String(Math.ceil(cfg.recover-t)));
-        if(t>=IN_T){go('recoverHold',el);cue('h1');}
+        drawCircle(W,H,0.45+0.55*ease(t/IN_T),1,String(Math.max(1,Math.ceil(IN_T-t))));
+        if(t>=IN_T){go('recoverHold',el);if(!whSay('shibaraku'))cue('h1');}
       }else if(st==='recoverHold'){
         phaseEl.textContent='止める';subEl.textContent='締めたまま';
-        drawCircle(W,H,1,1,String(Math.ceil(cfg.recover-IN_T-t)));
-        if(t>=cfg.recover-IN_T){go('release',el);cue('out');}
+        drawCircle(W,H,1,1,String(Math.max(0,Math.ceil(cfg.recover-t))));
+        if(t>=cfg.recover){go('release',el);if(!whSay('modosu'))cue('out');}
       }else if(st==='release'){
         phaseEl.innerHTML='自然な呼吸に戻して、<br>しばらく目を閉じて<br>瞑想状態を味わってください。';phaseEl.classList.add('long');subEl.textContent=(round<cfg.rounds?'次のラウンドまで残り時間 ':'残り時間 ')+Math.max(0,Math.ceil(cfg.natural-t))+'秒';
         drawCircle(W,H,1-0.55*ease(t/3),t<3?1:0.6,String(Math.max(0,Math.ceil(cfg.natural-t))));
