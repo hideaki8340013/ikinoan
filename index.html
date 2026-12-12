@@ -242,7 +242,7 @@ summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:p
 <script>
 'use strict';
 /* 版番号:更新のたびに上げる。sw.js の VERSION(ikinoan-v〇)と同じ番号にそろえる */
-const APP_VERSION='v58',APP_DATE='2026-12-12';
+const APP_VERSION='v59',APP_DATE='2026-12-12';
 /* ========== 保存 ========== */
 const LS='ikinoan_v1';
 const DEF_SET={startEnd:'tingsha',phase:'soft',vol:0.6,vib:true,wake:true,voice:true,binVol:0.35};
@@ -388,7 +388,7 @@ const PHASE_SOUNDS={
 };
 function playStartEnd(){(SOUNDS[S.settings.startEnd]||SOUNDS.none).play();}
 /* 声の案内(吸って・はいて・とめて)。オンのときは、切り替えの音の代わりに声を出す */
-const VOICE_FILE={in:'voice-suu.mp3',out:'voice-hai.mp3',hold:'voice-tome.mp3'};
+const VOICE_FILE={in:'wh-suu.mp3',out:'wh-hai.mp3',hold:'wh-tome.mp3'}; // Lora の声(v59から)
 const VOICE_KEY={in:'in',out:'out',h1:'hold',h2:'hold'};
 const voiceAud={};
 function sayVoice(kind){
